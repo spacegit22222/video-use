@@ -58,6 +58,26 @@ h2{font-family:var(--font);margin:.2em 0}
 .orphan{border-color:var(--warn)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none}
 #toast.show{opacity:1}
+.board{position:relative;border:2px solid var(--line);border-radius:var(--radius);background-color:var(--card);background-image:radial-gradient(var(--line) 1.5px,transparent 1.5px);background-size:24px 24px;overflow:hidden}
+.board svg{position:absolute;inset:0;pointer-events:none}
+.deco{position:absolute;font-size:2em;opacity:.55;pointer-events:none;user-select:none}
+.node{position:absolute;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:8px 10px;text-align:center;cursor:pointer;box-shadow:0 3px 0 var(--line);overflow:hidden;transition:transform .15s}
+.node:hover{transform:translateY(-3px)}
+.node .num{position:absolute;top:6px;left:8px;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:.7em;font-weight:700;line-height:22px}
+.node .em{font-size:1.9em;line-height:1}
+.node .nl{font-weight:700;font-size:.85em;line-height:1.2;margin-top:2px}
+.node .st{font-size:.72em;color:var(--muted)}
+.node.done{border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}
+.node.part{border-color:var(--accent);box-shadow:0 3px 0 var(--accent)}
+.node.here{outline:3px dashed var(--accent);outline-offset:3px}
+.node .chip{display:block;font-size:.68em;background:var(--soft);border-radius:999px;margin-top:3px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .chip.bad{background:var(--warn);color:#fff}
+.node .mini{display:flex;gap:4px;justify-content:center;margin-top:4px}
+.here-flag{position:absolute;font-size:1.6em;animation:bob 1s ease-in-out infinite;pointer-events:none}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.prog{height:14px;background:var(--soft);border-radius:999px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8em;color:var(--muted);margin:8px 0}
 .print-only{display:none}
 @media print{
   body{background:#fff}header.top,.trail,.nav,.noprint,#toast{display:none!important}
@@ -73,6 +93,7 @@ h2{font-family:var(--font);margin:.2em 0}
     <span class="seg" id="modeSeg">
       <button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button>
     </span>
+    <button class="small" data-act="map">🗺 Story Map</button>
     <button class="ghost small" data-act="new">New</button>
     <button class="ghost small" data-act="saveJson">Backup .json</button>
     <button class="ghost small" data-act="load">Load…</button>
@@ -104,10 +125,10 @@ const BEAT={
  ever:{label:'And ever since then…',kids:'How is life different now?',adult:'Epilogue: the new normal, and the lesson lived.'}
 };
 const ROLES={
- hero:{kids:'Hero',adult:'Protagonist',max:1},
- ally:{kids:'Sidekick',adult:'Ally',max:2},
- foe:{kids:'Troublemaker',adult:'Antagonist / Opposing Force',max:1},
- wild:{kids:'Wise Wildcard',adult:'Mentor / Wildcard',max:1}
+ hero:{kids:'🦸 Hero',adult:'🦸 Protagonist',max:1},
+ ally:{kids:'🐦 Sidekick',adult:'🤝 Ally',max:2},
+ foe:{kids:'😈 Troublemaker',adult:'⚔️ Antagonist / Opposing Force',max:1},
+ wild:{kids:'🧙 Wise Wildcard',adult:'🧭 Mentor / Wildcard',max:1}
 };
 const TWISTS=['The map is upside down.','Someone helpful was secretly the troublemaker.','A rainstorm changes everything.','The hero loses the one thing they need.','The sidekick knew the secret all along.','The ordinary object from Chapter 1 turns out to be magic.','Time suddenly runs out — one hour left!','The troublemaker needs help too.','The hero has to team up with their biggest fear.','A message arrives from someone long forgotten.','Everything the hero believed is slightly wrong.','The shortcut makes it worse.'];
 
@@ -166,11 +187,70 @@ function render(){
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
   const app=$('#app');
   if(!S.started){app.innerHTML=welcome();return}
+  if((S.view||'map')==='map'){app.innerHTML=mapView();return}
   const t=STEPS[M()];
-  const trail=`<div class="trail noprint">${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
+  const trail=`<div class="trail noprint"><button data-act="map">🗺 Map</button>${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
   const body=[stepSpark,stepCast,stepSpine,stepCrumbs,stepDraft,stepReview][S.step]();
   const nav=`<div class="nav noprint"><button ${S.step===0?'disabled':''} data-act="prev">← Back</button><button class="primary" ${S.step===5?'disabled':''} data-act="next">${kid()?'Next adventure →':'Next →'}</button></div>`;
   app.innerHTML=trail+body+nav;
+}
+const EMO={spark:'✨',cast:'🦸',once:'🏡',every:'🔁',one:'⚡',because:'🌀',until:'🏆',ever:'🌅',review:'🏁'};
+function mapNodes(){
+  const sp=S.spark,named=S.cast.filter(c=>c.name.trim()).length;
+  const n=[];
+  n.push({k:'spark',em:EMO.spark,label:kid()?'The Spark':'Premise',step:0,
+    st:(sp.title&&sp.premise)?'done':(sp.title||sp.premise)?'part':'empty',txt:sp.title||'Add a title & idea'});
+  n.push({k:'cast',em:EMO.cast,label:kid()?'The Cast':'Cast',step:1,
+    st:(S.cast[0]&&S.cast[0].name.trim()&&named>1)?'done':named?'part':'empty',txt:named?named+' character'+(named>1?'s':''):'Meet your hero'});
+  S.beats.forEach(b=>{const w=words(b.draft);
+    n.push({k:'beat',beat:b.id,em:EMO[b.key],label:beatLabel(b),step:4,
+      st:w?'done':b.note.trim()?'part':'empty',txt:w?w+' words written':b.note.trim()?'outlined':'not started'})});
+  const tw=totalWords();
+  n.push({k:'review',em:EMO.review,label:kid()?'Share it!':'Review & Export',step:5,
+    st:S.beats.length&&S.beats.every(b=>words(b.draft))?'done':tw?'part':'empty',txt:tw+' words total'});
+  return n;
+}
+function mapView(){
+  const nodes=mapNodes(),W=Math.max(300,($('#app').clientWidth||940)-38);
+  const cols=Math.max(2,Math.min(5,Math.floor(W/210))),cw=W/cols,nw=cw-56,nh=(kid()?158:150)+(cols<3?26:0),rh=nh+60;
+  const rows=Math.ceil(nodes.length/cols),H=rows*rh+30;
+  nodes.forEach((nd,i)=>{const r=Math.floor(i/cols);let c=i%cols;if(r%2)c=cols-1-c;nd.x=c*cw+cw/2;nd.y=r*rh+nh/2+30;nd.r=r});
+  const covered=nodes.filter(n=>n.st==='done').length;
+  const here=nodes.findIndex(n=>n.st!=='done');
+  const sw=kid()?9:3;
+  let svg='';
+  for(let i=0;i<nodes.length-1;i++){
+    const a=nodes[i],b=nodes[i+1],on=a.st==='done';
+    let d;
+    if(a.r===b.r){const dx=b.x-a.x,dir=dx>0?1:-1;const x1=a.x+dir*nw/2,x2=b.x-dir*nw/2;d=`M${x1} ${a.y}C${x1+(x2-x1)*.4} ${a.y-26} ${x1+(x2-x1)*.6} ${b.y+26} ${x2} ${b.y}`}
+    else d=`M${a.x} ${a.y+nh/2}C${a.x} ${a.y+nh/2+50} ${b.x} ${b.y-nh/2-50} ${b.x} ${b.y-nh/2}`;
+    svg+=`<path d="${d}" fill="none" stroke="${on?'var(--ok)':'var(--line)'}" stroke-width="${sw}" stroke-linecap="round" ${on?'':`stroke-dasharray="${sw*2} ${sw*2.2}"`}/>`;
+  }
+  // breadcrumb arcs
+  const byBeat={};nodes.forEach(n=>{if(n.beat)byBeat[n.beat]=n});
+  const chips={};
+  S.crumbs.forEach(c=>{
+    const a=byBeat[c.plant],b=byBeat[c.payoff],t=esc(c.text||'clue'),st=crumbState(c);
+    if(a)(chips[a.beat]=chips[a.beat]||[]).push([st==='orphan'?'bad':'',(st==='orphan'?'⚠ ':'🔑 ')+t]);
+    if(b)(chips[b.beat]=chips[b.beat]||[]).push([st==='noplant'?'bad':'','🎯 '+t]);
+    if(a&&b&&a!==b){const y=Math.min(a.y,b.y)-nh/2+4,mx=(a.x+b.x)/2,col=st==='ok'?'var(--accent)':'var(--warn)';
+      svg+=`<path d="M${a.x} ${a.y-nh/2+2}Q${mx} ${y-70} ${b.x} ${b.y-nh/2+2}" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"/>`}
+  });
+  const html=nodes.map((n,i)=>{
+    const ch=(n.beat&&chips[n.beat]||[]).slice(0,2).map(c=>`<span class="chip ${c[0]}">${c[1]}</span>`).join('');
+    const mini=n.beat?`<div class="mini"><button class="small ghost" data-act="goto" data-step="2" data-beat="${n.beat}">✎ Outline</button><button class="small" data-act="goto" data-step="4" data-beat="${n.beat}">Write</button></div>`:'';
+    return `<div class="node ${n.st} ${i===here?'here':''}" style="left:${n.x-nw/2}px;top:${n.y-nh/2}px;width:${nw}px;height:${nh}px" data-act="goto" data-step="${n.step}" ${n.beat?`data-beat="${n.beat}"`:''}>
+      <div class="num">${i+1}</div><div class="em">${n.em}${n.st==='done'?' ✅':''}</div><div class="nl">${esc(n.label)}</div><div class="st">${esc(n.txt)}</div>${ch}${mini}</div>`}).join('');
+  const flag=here>=0?`<div class="here-flag" style="left:${nodes[here].x-12}px;top:${nodes[here].y-nh/2-30}px">📍</div>`:'';
+  let deco='';
+  if(kid()){const d=['⭐','☁️','🌲','🦋','🌈','🎈','🌟','🐦'];
+    for(let i=0;i<10;i++)deco+=`<span class="deco" style="left:${(i*37+11)%92}%;top:${(i*53+7)%90}%">${d[i%d.length]}</span>`}
+  const pct=Math.round(covered/nodes.length*100);
+  return `<h2>${kid()?'Your Story Map 🗺️':'Story Map'}</h2>
+   <p class="hint">${kid()?'Follow the path! Tap a stop to work on it. Green stops are finished.':'Click any stop to work on it. Solid green path = covered; dashed = still to do. Dotted arcs link each breadcrumb’s plant to its payoff.'}</p>
+   <div class="prog"><i style="width:${pct}%"></i></div><div class="hint"><b>${covered}/${nodes.length}</b> stops covered · ${S.crumbs.filter(c=>crumbState(c)==='ok').length}/${S.crumbs.length} breadcrumbs paid off${here>=0?` · 📍 next: <b>${esc(nodes[here].label)}</b>`:' · 🎉 every stop is covered!'}</div>
+   <div class="board" style="height:${H}px">${deco}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${html}${flag}</div>
+   <div class="legend"><span>✅ drafted</span><span style="color:var(--accent)">▮ outlined</span><span>⬜ not started</span><span>🔑 plant</span><span>🎯 payoff</span><span>⚠ orphaned clue</span></div>`;
 }
 function welcome(){return `<div class="welcome card">
   <h2 style="font-size:2em">${kid()?'Let’s make a story!':'Build a story that holds together'}</h2>
@@ -201,7 +281,7 @@ function stepCast(){
 
 function stepSpine(){
   const hasEpi=S.beats.some(b=>b.key==='ever');
-  const cards=S.beats.map(b=>`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(beatLabel(b))}</h2>
+  const cards=S.beats.map(b=>`<div class="card" id="b-${b.id}"><div class="row" style="justify-content:space-between"><h2>${EMO[b.key]} ${esc(beatLabel(b))}</h2>
     <span class="row noprint">${b.key==='because'&&S.beats.filter(x=>x.key==='because').length>1?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}${b.key==='ever'?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}</span></div>
     <p class="hint">${BEAT[b.key][M()]}</p>
     ${fld(`beats.${b.id}.note`,'',b.note,{area:1,ph:kid()?'Write your idea here…':'Outline this beat…'})}
@@ -232,7 +312,7 @@ function stepDraft(){
     S.crumbs.forEach(c=>{if(c.plant===b.id)items.push([c,'plant']);if(c.payoff===b.id)items.push([c,'payoff'])});
     const pills=items.map(([c,k])=>{const on=S.checks[`${b.id}:${c.id}:${k}`];
       return `<span class="pill ${on?'checked':''}" data-act="pill" data-v="${b.id}:${c.id}:${k}">${on?'✓':'○'} ${k==='plant'?(kid()?'Hide':'Plant'):(kid()?'Use':'Pay off')}: ${esc(c.text||'(untitled)')}</span>`}).join('');
-    return `<div class="card"><h2>${esc(beatLabel(b))}</h2><div class="split"><div>
+    return `<div class="card" id="b-${b.id}"><h2>${EMO[b.key]} ${esc(beatLabel(b))}</h2><div class="split"><div>
       <p class="hint">${BEAT[b.key][M()]}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:''}
       ${pills?`<label>${kid()?'Clues to weave in':'Breadcrumbs for this beat'}</label>${pills}`:''}</div>
       <div><textarea style="min-height:160px" data-p="beats.${b.id}.draft" placeholder="${kid()?'Write this part of your story…':'Draft this beat…'}">${esc(b.draft)}</textarea><div class="hint" data-wc="${b.id}">${words(b.draft)} words</div></div></div></div>`}).join('');
@@ -264,7 +344,7 @@ function toMarkdown(){
   m+=`## Characters\n`;
   S.cast.filter(c=>c.name||c.trait||c.want).forEach(c=>{
     const parts=[c.trait,c.flaw&&`Flaw: ${c.flaw}`,c.want&&`Wants: ${c.want}`,c.need&&`Needs: ${c.need}`,c.voice&&`Voice: ${c.voice}`,c.relation&&`Relationship: ${c.relation}`].filter(Boolean);
-    m+=`- **${y(c.name||'Unnamed')} (${ROLES[c.role].adult}):** ${y(parts.join('. '))}`.trimEnd()+'\n';
+    m+=`- **${y(c.name||'Unnamed')} (${ROLES[c.role].adult.replace(/^\S+\s/,'')}):** ${y(parts.join('. '))}`.trimEnd()+'\n';
   });
   m+=`\n## Breadcrumbs (Setups & Payoffs)\n`;
   S.crumbs.forEach(c=>{m+=`- [${crumbState(c)==='ok'?'x':' '}] **${y(c.text||'Untitled')}** -> Planted in: *${lb(c.plant)}* | Paid off in: *${lb(c.payoff)}*\n`});
@@ -298,7 +378,7 @@ function importText(txt,name){
     else if(/\.md|markdown$/i.test(name))throw new Error('This .md was not exported by Story Builder, so it cannot be restored.');
     else obj=JSON.parse(txt);
     if(!obj||obj.v!==1||!Array.isArray(obj.beats))throw new Error('Not a Story Builder file.');
-    S=obj;S.started=true;save();render();toast('Story loaded');
+    S=obj;S.started=true;S.view='map';save();render();toast('Story loaded');
   }catch(e){toast(e.message||'Could not load file')}
 }
 
@@ -325,11 +405,13 @@ document.addEventListener('click',e=>{
   const scroll=()=>window.scrollTo(0,0);
   switch(a){
     case'mode':S.mode=v;break;
-    case'begin':S.mode=v;S.started=true;break;
-    case'step':S.step=+v;scroll();break;
-    case'next':S.step=Math.min(5,S.step+1);scroll();break;
-    case'prev':S.step=Math.max(0,S.step-1);scroll();break;
-    case'new':if(!confirm('Start a new story? Back up the current one first if you want to keep it.'))return;S=blank(S.mode);S.started=true;break;
+    case'begin':S.mode=v;S.started=true;S.view='map';break;
+    case'map':S.view='map';scroll();break;
+    case'goto':S.view='wizard';S.step=+el.dataset.step;pendingBeat=el.dataset.beat||null;scroll();break;
+    case'step':S.view='wizard';S.step=+v;scroll();break;
+    case'next':S.view='wizard';S.step=Math.min(5,S.step+1);scroll();break;
+    case'prev':S.view='wizard';S.step=Math.max(0,S.step-1);scroll();break;
+    case'new':if(!confirm('Start a new story? Back up the current one first if you want to keep it.'))return;S=blank(S.mode);S.started=true;S.view='map';break;
     case'addCast':S.cast.push({id:uid(),role:v,name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''});break;
     case'delCast':S.cast=S.cast.filter(c=>c.id!==v);break;
     case'addBecause':{const i=S.beats.findIndex(b=>b.key==='until');S.beats.splice(i,0,{id:uid(),key:'because',note:'',draft:''});break}
@@ -351,7 +433,10 @@ document.addEventListener('click',e=>{
     case'print':window.print();return;
   }
   save();render();
+  if(pendingBeat){const t=document.getElementById('b-'+pendingBeat);pendingBeat=null;if(t)t.scrollIntoView({block:'start'})}
 });
+let pendingBeat=null;
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.started&&(S.view||'map')==='map')render()},150)});
 
 /* test hooks */
 window.__sb={get state(){return S},toMarkdown,crumbState};
