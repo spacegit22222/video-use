@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Builder</title>
+<style>
+:root{
+  --bg:#f6f3ee;--card:#fff;--ink:#222;--muted:#6b665e;--line:#ddd6ca;--accent:#3d5a6c;--accent-ink:#fff;
+  --soft:#e9eef1;--warn:#b4531f;--ok:#2f7d4f;--radius:6px;--pad:14px;--fs:16px;
+  --font:Charter,"Iowan Old Style",Georgia,serif;--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--btn-pad:8px 14px;
+}
+[data-mode="kids"]{
+  --bg:#fff4d6;--card:#fffdf6;--ink:#2b2350;--muted:#6a5f8f;--line:#f1c96b;--accent:#ff6b4a;--accent-ink:#fff;
+  --soft:#ffe6a8;--warn:#d6336c;--ok:#12a150;--radius:20px;--pad:20px;--fs:19px;
+  --font:"Comic Sans MS","Chalkboard SE","Marker Felt","Trebuchet MS",sans-serif;--ui:var(--font);--btn-pad:12px 20px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:var(--fs);line-height:1.5}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:2px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header.top h1{margin:0;font:700 1.2em var(--font)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+main{max-width:1000px;margin:0 auto;padding:18px}
+button,.btn{font:inherit;font-weight:600;padding:var(--btn-pad);border-radius:var(--radius);border:2px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer}
+button.primary,.btn.primary{background:var(--accent);color:var(--accent-ink)}
+button.ghost{border-color:var(--line);color:var(--muted)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.small{padding:4px 10px;font-size:.8em}
+.seg button{border-radius:0}.seg button:first-child{border-radius:var(--radius) 0 0 var(--radius)}.seg button:last-child{border-radius:0 var(--radius) var(--radius) 0}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+input,textarea,select{font:inherit;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:calc(var(--radius) - 2px);background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-weight:600;font-size:.85em;margin:10px 0 3px;color:var(--muted)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:var(--pad);margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.trail{display:flex;gap:4px;margin:6px 0 16px;flex-wrap:wrap}
+.trail button{flex:1;min-width:110px;border:2px solid var(--line);color:var(--muted);background:var(--card);font-size:.8em;padding:8px 6px}
+.trail button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.trail button.done{border-color:var(--ok);color:var(--ok)}
+[data-mode="kids"] .trail button{border-radius:999px}
+h2{font-family:var(--font);margin:.2em 0}
+.hint{color:var(--muted);font-size:.9em;margin:0 0 8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--soft);font-size:.8em;font-weight:600}
+.warn{color:var(--warn);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--soft);padding:4px 12px;border-radius:999px;margin:3px 4px 3px 0;font-size:.85em;cursor:pointer}
+.pill.checked{background:var(--ok);color:#fff}
+.split{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:14px}
+@media(max-width:700px){.split{grid-template-columns:1fr}}
+.preview{white-space:pre-wrap;font-family:var(--font);background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:18px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{flex:1;min-width:120px;text-align:center}.stat b{display:block;font-size:1.8em;color:var(--accent)}
+.nav{display:flex;justify-content:space-between;margin-top:18px}
+.welcome{text-align:center;padding:30px 10px}
+.welcome .choice{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.welcome .choice button{width:260px;padding:22px;font-size:1.05em}
+.crumb{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end}
+@media(max-width:700px){.crumb{grid-template-columns:1fr}}
+.orphan{border-color:var(--warn)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1}
+.print-only{display:none}
+@media print{
+  body{background:#fff}header.top,.trail,.nav,.noprint,#toast{display:none!important}
+  .print-only{display:block}main{max-width:none}.preview{border:none}
+  .card{break-inside:avoid}
+}
+</style>
+</head>
+<body data-mode="adult">
+<header class="top noprint">
+  <h1 id="brand">Story Builder</h1>
+  <div class="row">
+    <span class="seg" id="modeSeg">
+      <button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button>
+    </span>
+    <button class="ghost small" data-act="new">New</button>
+    <button class="ghost small" data-act="saveJson">Backup .json</button>
+    <button class="ghost small" data-act="load">Load…</button>
+    <input type="file" id="file" accept=".json,.md,.markdown" hidden>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const KEY='storybuilder.v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- vocabulary: one data model, two voices ---------- */
+const GENRES=['Adventure','Mystery','Comedy','Sci-Fi','Fantasy','Slice of Life'];
+const SCOPES=['Short story','Chapter book outline','Picture book','Screenplay beat sheet'];
+const STEPS={kids:['1 · The Spark ✨','2 · The Cast 🦸','3 · The Path 🗺️','4 · Clues 🔎','5 · Write! ✏️','6 · Share 🎉'],
+             adult:['1 · Premise','2 · Cast','3 · Story Spine','4 · Setup / Payoff','5 · Draft','6 · Review & Export']};
+const BEAT={
+ once:{label:'Once upon a time…',kids:'Who is your hero, and where do they live?',adult:'Ordinary world: establish the protagonist, setting and what is at stake.'},
+ every:{label:'Every day…',kids:'What does your hero do every single day?',adult:'Status quo: show the routine, and the flaw or tension it hides.'},
+ one:{label:'One day…',kids:'What big thing suddenly happens?',adult:'Inciting incident: the disruption that makes the status quo impossible.'},
+ because:{label:'Because of that…',kids:'What happens next because of that? Make it trickier!',adult:'Escalation: consequence, complication, rising stakes.'},
+ until:{label:'Until finally…',kids:'How does your hero win, solve it, or fix it?',adult:'Climax and resolution: the choice that pays off the setup.'},
+ ever:{label:'And ever since then…',kids:'How is life different now?',adult:'Epilogue: the new normal, and the lesson lived.'}
+};
+const ROLES={
+ hero:{kids:'Hero',adult:'Protagonist',max:1},
+ ally:{kids:'Sidekick',adult:'Ally',max:2},
+ foe:{kids:'Troublemaker',adult:'Antagonist / Opposing Force',max:1},
+ wild:{kids:'Wise Wildcard',adult:'Mentor / Wildcard',max:1}
+};
+const TWISTS=['The map is upside down.','Someone helpful was secretly the troublemaker.','A rainstorm changes everything.','The hero loses the one thing they need.','The sidekick knew the secret all along.','The ordinary object from Chapter 1 turns out to be magic.','Time suddenly runs out — one hour left!','The troublemaker needs help too.','The hero has to team up with their biggest fear.','A message arrives from someone long forgotten.','Everything the hero believed is slightly wrong.','The shortcut makes it worse.'];
+
+/* ---------- state ---------- */
+function blank(mode){
+  const b=(key)=>({id:uid(),key,note:'',draft:''});
+  return {v:1,mode:mode||'adult',step:0,started:false,
+    spark:{title:'',genre:'Adventure',scope:'Short story',premise:'',target:''},
+    cast:[{id:uid(),role:'hero',name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''}],
+    beats:['once','every','one','because','because','until'].map(b),
+    crumbs:[],checks:{}};
+}
+let S=load()||blank();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
+let timer;
+function save(){clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+const M=()=>S.mode;
+function flush(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+addEventListener('pagehide',flush);addEventListener('beforeunload',flush);
+
+/* ---------- helpers ---------- */
+function beatLabel(b){
+  if(b.key==='because'){const n=S.beats.filter(x=>x.key==='because'),i=n.indexOf(b)+1;return `Because of that… (${i})`}
+  return BEAT[b.key].label;
+}
+const beatById=id=>S.beats.find(b=>b.id===id);
+const beatIdx=id=>S.beats.findIndex(b=>b.id===id);
+const words=t=>(t.trim().match(/\S+/g)||[]).length;
+const totalWords=()=>S.beats.reduce((n,b)=>n+words(b.draft),0);
+function crumbState(c){
+  if(!c.plant&&!c.payoff)return 'empty';
+  if(c.plant&&!c.payoff)return 'orphan';
+  if(!c.plant&&c.payoff)return 'noplant';
+  if(beatIdx(c.payoff)<beatIdx(c.plant))return 'order';
+  return 'ok';
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+function pathSet(path,val){
+  const p=path.split('.');
+  if(['cast','beats','crumbs'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
+  else if(p.length===2)S[p[0]][p[1]]=val;
+}
+
+/* ---------- rendering ---------- */
+const fld=(path,label,val,opts={})=>{
+  const tag=opts.area?`<textarea data-p="${path}" placeholder="${esc(opts.ph||'')}">${esc(val)}</textarea>`
+    :`<input data-p="${path}" value="${esc(val)}" placeholder="${esc(opts.ph||'')}">`;
+  return `<label>${label}</label>${tag}`;
+};
+const sel=(path,label,val,list)=>`<label>${label}</label><select data-p="${path}">${list.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+const kid=()=>M()==='kids';
+
+function render(){
+  document.body.dataset.mode=S.mode;
+  $('#brand').textContent=kid()?'📚 Story Quest':'Story Architect';
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  const app=$('#app');
+  if(!S.started){app.innerHTML=welcome();return}
+  const t=STEPS[M()];
+  const trail=`<div class="trail noprint">${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
+  const body=[stepSpark,stepCast,stepSpine,stepCrumbs,stepDraft,stepReview][S.step]();
+  const nav=`<div class="nav noprint"><button ${S.step===0?'disabled':''} data-act="prev">← Back</button><button class="primary" ${S.step===5?'disabled':''} data-act="next">${kid()?'Next adventure →':'Next →'}</button></div>`;
+  app.innerHTML=trail+body+nav;
+}
+function welcome(){return `<div class="welcome card">
+  <h2 style="font-size:2em">${kid()?'Let’s make a story!':'Build a story that holds together'}</h2>
+  <p class="hint">Six steps, one story spine, and clues that pay off. Everything saves on your device — nothing is uploaded.</p>
+  <div class="choice">
+    <button class="primary" data-act="begin" data-v="kids">🧒 Story Quest<br><small>for young writers</small></button>
+    <button data-act="begin" data-v="adult">✒️ Story Architect<br><small>for craft-minded writers</small></button>
+  </div></div>`}
+
+function stepSpark(){const s=S.spark;return `<div class="card"><h2>${kid()?'Where does the idea start?':'The Spark'}</h2>
+  <p class="hint">${kid()?'Pick a name and a vibe for your story.':'Working title, genre, scope and a one-line premise.'}</p>
+  <div class="grid"><div>${fld('spark.title',kid()?'Story title':'Working title',s.title,{ph:kid()?'The Clockwork Fox':''})}</div>
+  <div>${sel('spark.genre',kid()?'What kind of story?':'Genre / vibe',s.genre,GENRES)}</div>
+  <div>${sel('spark.scope',kid()?'How big?':'Target scope',s.scope,SCOPES)}</div>
+  ${kid()?'':`<div>${fld('spark.target','Word-count target (optional)',s.target,{ph:'e.g. 5000'})}</div>`}</div>
+  ${fld('spark.premise',kid()?'What is your story about, in one sentence?':'Premise / logline',s.premise,{area:1,ph:kid()?'A girl and a grumpy pigeon hunt for a missing dog.':'When ___ , a ___ must ___ or else ___.'})}</div>`}
+
+function stepCast(){
+  const count=r=>S.cast.filter(c=>c.role===r).length;
+  const adds=Object.entries(ROLES).map(([r,d])=>`<button class="small" data-act="addCast" data-v="${r}" ${count(r)>=d.max?'disabled':''}>+ ${d[M()]} (${count(r)}/${d.max})</button>`).join(' ');
+  const cards=S.cast.map(c=>{const p=`cast.${c.id}.`;return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${ROLES[c.role][M()]}</span><button class="ghost small" data-act="delCast" data-v="${c.id}">Remove</button></div>
+   ${fld(p+'name',kid()?'Name':'Name',c.name)}
+   ${kid()?fld(p+'trait','Superpower / best trait',c.trait)+fld(p+'flaw','Funny flaw',c.flaw)+fld(p+'want','One thing they want',c.want)
+   :fld(p+'want','Want (external goal)',c.want)+fld(p+'need','Need (internal flaw / growth)',c.need)+fld(p+'voice','Voice / quirk',c.voice)+fld(p+'relation','Relationship to protagonist',c.relation)}</div>`}).join('');
+  return `<h2>${kid()?'Meet your characters!':'The Cast'}</h2><p class="hint">${kid()?'Keep your team small: 1 hero, up to 2 sidekicks, 1 troublemaker and 1 wise wildcard.':'Cast guardrail: 1 protagonist, 1–2 allies, 1 antagonist, 1 mentor/wildcard. Constraints keep the story focused.'}</p>
+   <div class="row noprint">${adds}</div><div class="grid">${cards}</div>`;
+}
+
+function stepSpine(){
+  const hasEpi=S.beats.some(b=>b.key==='ever');
+  const cards=S.beats.map(b=>`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(beatLabel(b))}</h2>
+    <span class="row noprint">${b.key==='because'&&S.beats.filter(x=>x.key==='because').length>1?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}${b.key==='ever'?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}</span></div>
+    <p class="hint">${BEAT[b.key][M()]}</p>
+    ${fld(`beats.${b.id}.note`,'',b.note,{area:1,ph:kid()?'Write your idea here…':'Outline this beat…'})}
+    ${kid()?`<div class="noprint" style="margin-top:6px"><button class="small" data-act="twist" data-v="${b.id}">🎲 Stuck? Give me a twist!</button> <span class="twistOut" data-t="${b.id}"></span></div>`:''}</div>`).join('');
+  return `<h2>${kid()?'The Story Path':'The Pixar Story Spine'}</h2><p class="hint">${kid()?'Follow the path from start to finish. Add more “Because of that” steps to make it exciting!':'Six core beats. Add as many escalations as the story needs.'}</p>${cards}
+   <div class="row noprint"><button data-act="addBecause">+ Add another “Because of that…”</button><button data-act="addEpi" ${hasEpi?'disabled':''}>+ “And ever since then…”</button>${kid()?'':`<button class="ghost" data-act="twist" data-v="">🎲 Twist prompt</button><span class="twistOut" data-t=""></span>`}</div>`;
+}
+
+function beatOpts(sel0){return `<option value="">— beat —</option>`+S.beats.map(b=>`<option value="${b.id}" ${b.id===sel0?'selected':''}>${esc(beatLabel(b))}</option>`).join('')}
+function stepCrumbs(){
+  const rows=S.crumbs.map(c=>{const st=crumbState(c);
+   const msg={orphan:kid()?'⚠️ Planted but never used — pay it off!':'⚠ Orphaned: setup without payoff',noplant:'⚠ Payoff with no setup',order:'⚠ Payoff comes before the plant',ok:'✓ Planted and paid off',empty:''}[st];
+   return `<div class="card ${['orphan','noplant','order'].includes(st)?'orphan':''}"><div class="crumb">
+    <div>${fld(`crumbs.${c.id}.text`,kid()?'The clue':'Detail / breadcrumb',c.text,{ph:kid()?'A cracked compass in Grandma’s drawer':'Hero hates water'})}</div>
+    <div><label>${kid()?'Hide it in…':'Plant it in'}</label><select data-p="crumbs.${c.id}.plant">${beatOpts(c.plant)}</select></div>
+    <div><label>${kid()?'Use it in…':'Pay it off in'}</label><select data-p="crumbs.${c.id}.payoff">${beatOpts(c.payoff)}</select></div>
+    <button class="ghost small" data-act="delCrumb" data-v="${c.id}">✕</button></div>
+    <div class="${st==='ok'?'ok':'warn'}" data-msg="${c.id}">${msg}</div></div>`}).join('');
+  return `<h2>${kid()?'Secret Clues 🔎':'Breadcrumbs: Setup & Payoff'}</h2><p class="hint">${kid()?'Drop a little clue early, then make it matter later. Readers love that!':'Plant a detail early, pay it off later. Orphaned setups are flagged.'}</p>
+   ${rows||`<p class="hint">${kid()?'No clues yet. Add one!':'No breadcrumbs yet.'}</p>`}<button data-act="addCrumb">+ ${kid()?'Add a clue':'Add breadcrumb'}</button>`;
+}
+
+function stepDraft(){
+  const hero=S.cast.filter(c=>c.name||c.trait||c.want);
+  const castHtml=hero.map(c=>`<div><b>${esc(c.name||'?')}</b> <span class="tag">${ROLES[c.role][M()]}</span><br><small>${esc([c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice].filter(Boolean).join(' · '))}</small></div>`).join('');
+  const blocks=S.beats.map(b=>{
+    const items=[];
+    S.crumbs.forEach(c=>{if(c.plant===b.id)items.push([c,'plant']);if(c.payoff===b.id)items.push([c,'payoff'])});
+    const pills=items.map(([c,k])=>{const on=S.checks[`${b.id}:${c.id}:${k}`];
+      return `<span class="pill ${on?'checked':''}" data-act="pill" data-v="${b.id}:${c.id}:${k}">${on?'✓':'○'} ${k==='plant'?(kid()?'Hide':'Plant'):(kid()?'Use':'Pay off')}: ${esc(c.text||'(untitled)')}</span>`}).join('');
+    return `<div class="card"><h2>${esc(beatLabel(b))}</h2><div class="split"><div>
+      <p class="hint">${BEAT[b.key][M()]}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:''}
+      ${pills?`<label>${kid()?'Clues to weave in':'Breadcrumbs for this beat'}</label>${pills}`:''}</div>
+      <div><textarea style="min-height:160px" data-p="beats.${b.id}.draft" placeholder="${kid()?'Write this part of your story…':'Draft this beat…'}">${esc(b.draft)}</textarea><div class="hint" data-wc="${b.id}">${words(b.draft)} words</div></div></div></div>`}).join('');
+  return `<h2>${kid()?'Time to write! ✏️':'Draft View'}</h2>${castHtml?`<div class="card"><label>${kid()?'Your team':'Cast reminders'}</label><div class="grid">${castHtml}</div></div>`:''}${blocks}`;
+}
+
+function stepReview(){
+  const used=S.cast.filter(c=>c.name.trim()).length;
+  const paid=S.crumbs.filter(c=>crumbState(c)==='ok').length;
+  const tgt=parseInt(S.spark.target)||0;
+  return `<h2>${kid()?'Your story is ready! 🎉':'Review & Export'}</h2>
+   <div class="card stats"><div class="stat"><b id="sw">${totalWords()}</b>words${tgt?` / ${tgt}`:''}</div><div class="stat"><b>${used}</b>characters</div><div class="stat"><b>${paid}/${S.crumbs.length}</b>breadcrumbs paid off</div></div>
+   <div class="card noprint row"><button class="primary" data-act="exportMd">⬇ Export .md</button><button data-act="saveJson">Backup .json</button><button data-act="print">🖨 Print / PDF</button></div>
+   <div class="preview">${esc(storyText())}</div>`;
+}
+function storyText(){
+  const s=S.spark;let o=`${s.title||'Untitled story'}\n${s.genre} · ${s.scope}\n\n`;
+  S.beats.forEach(b=>{if(b.draft.trim())o+=b.draft.trim()+'\n\n'});
+  if(!S.beats.some(b=>b.draft.trim()))o+='(Nothing drafted yet — write some beats in step 5.)';
+  return o.trim();
+}
+
+/* ---------- markdown export / import ---------- */
+function toMarkdown(){
+  const s=S.spark,t=s.title||'Untitled story',lb=id=>{const b=beatById(id);return b?beatLabel(b):'—'};
+  const y=v=>String(v).replace(/\n/g,' ');
+  let m=`---\ntitle: ${y(t)}\nmode: ${S.mode}\ngenre: ${s.genre}\nscope: ${s.scope}\nexported: ${new Date().toISOString().slice(0,10)}\n---\n\n# ${t}\n\n`;
+  if(s.premise.trim())m+=`> ${y(s.premise)}\n\n`;
+  m+=`## Characters\n`;
+  S.cast.filter(c=>c.name||c.trait||c.want).forEach(c=>{
+    const parts=[c.trait,c.flaw&&`Flaw: ${c.flaw}`,c.want&&`Wants: ${c.want}`,c.need&&`Needs: ${c.need}`,c.voice&&`Voice: ${c.voice}`,c.relation&&`Relationship: ${c.relation}`].filter(Boolean);
+    m+=`- **${y(c.name||'Unnamed')} (${ROLES[c.role].adult}):** ${y(parts.join('. '))}`.trimEnd()+'\n';
+  });
+  m+=`\n## Breadcrumbs (Setups & Payoffs)\n`;
+  S.crumbs.forEach(c=>{m+=`- [${crumbState(c)==='ok'?'x':' '}] **${y(c.text||'Untitled')}** -> Planted in: *${lb(c.plant)}* | Paid off in: *${lb(c.payoff)}*\n`});
+  m+=`\n## Story Outline & Draft\n`;
+  S.beats.forEach(b=>{
+    m+=`### ${beatLabel(b)}\n> Prompt: ${BEAT[b.key].adult}\n\n`;
+    if(b.note.trim())m+=`*Notes:* ${y(b.note)}\n\n`;
+    if(b.draft.trim())m+=`${b.draft.trim()}\n\n`;
+  });
+  const blob=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  m+=`<!-- story-builder-data:${blob} -->\n`;
+  return m;
+}
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const slug=()=>(S.spark.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'story';
+function importText(txt,name){
+  try{
+    let obj;
+    const m=txt.match(/<!-- story-builder-data:([A-Za-z0-9+/=]+) -->/);
+    if(m)obj=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    else if(/\.md|markdown$/i.test(name))throw new Error('This .md was not exported by Story Builder, so it cannot be restored.');
+    else obj=JSON.parse(txt);
+    if(!obj||obj.v!==1||!Array.isArray(obj.beats))throw new Error('Not a Story Builder file.');
+    S=obj;S.started=true;save();render();toast('Story loaded');
+  }catch(e){toast(e.message||'Could not load file')}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+  const p=e.target.dataset&&e.target.dataset.p;if(!p)return;
+  pathSet(p,e.target.value);save();
+  const parts=p.split('.');
+  if(parts[0]==='beats'&&parts[2]==='draft'){
+    const w=document.querySelector(`[data-wc="${parts[1]}"]`);if(w)w.textContent=words(e.target.value)+' words';
+  }
+});
+document.addEventListener('change',e=>{
+  const p=e.target.dataset&&e.target.dataset.p;
+  if(p&&p.startsWith('crumbs.')&&/\.(plant|payoff)$/.test(p))render();
+});
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>importText(r.result,f.name);r.readAsText(f);e.target.value='';
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const v=el.dataset.v,a=el.dataset.act;
+  const scroll=()=>window.scrollTo(0,0);
+  switch(a){
+    case'mode':S.mode=v;break;
+    case'begin':S.mode=v;S.started=true;break;
+    case'step':S.step=+v;scroll();break;
+    case'next':S.step=Math.min(5,S.step+1);scroll();break;
+    case'prev':S.step=Math.max(0,S.step-1);scroll();break;
+    case'new':if(!confirm('Start a new story? Back up the current one first if you want to keep it.'))return;S=blank(S.mode);S.started=true;break;
+    case'addCast':S.cast.push({id:uid(),role:v,name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''});break;
+    case'delCast':S.cast=S.cast.filter(c=>c.id!==v);break;
+    case'addBecause':{const i=S.beats.findIndex(b=>b.key==='until');S.beats.splice(i,0,{id:uid(),key:'because',note:'',draft:''});break}
+    case'addEpi':S.beats.push({id:uid(),key:'ever',note:'',draft:''});break;
+    case'delBeat':S.beats=S.beats.filter(b=>b.id!==v);S.crumbs.forEach(c=>{if(c.plant===v)c.plant='';if(c.payoff===v)c.payoff=''});break;
+    case'addCrumb':S.crumbs.push({id:uid(),text:'',plant:'',payoff:''});break;
+    case'delCrumb':S.crumbs=S.crumbs.filter(c=>c.id!==v);break;
+    case'pill':S.checks[v]=!S.checks[v];break;
+    case'twist':{
+      const out=document.querySelector(`.twistOut[data-t="${v}"]`);
+      const t=TWISTS[Math.floor(Math.random()*TWISTS.length)];
+      out.innerHTML=`<b>${esc(t)}</b> `+(v?`<button class="small" data-act="useTwist" data-v="${v}" data-t="${esc(t)}">Use it</button>`:'');
+      return;
+    }
+    case'useTwist':{const b=beatById(v);b.note=(b.note?b.note+'\n':'')+'Twist: '+el.dataset.t;break}
+    case'exportMd':download(slug()+'.md',toMarkdown(),'text/markdown');toast('Exported '+slug()+'.md');return;
+    case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Backup saved');return;
+    case'load':$('#file').click();return;
+    case'print':window.print();return;
+  }
+  save();render();
+});
+
+/* test hooks */
+window.__sb={get state(){return S},toMarkdown,crumbState};
+render();
+})();
+</script>
+</body>
+</html>
