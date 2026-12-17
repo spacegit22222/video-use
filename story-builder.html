@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story Builder</title>
-<meta name="claude:search" content="Story Builder is a planner and drafting tool for stories with a kids mode (Story Quest) and an adult mode (Story Architect). You fill in a premise, a small cast, a Pixar-style story spine, setup and payoff breadcrumbs, then draft each beat and copy the result as Markdown. Also called a story planner, beat sheet or story spine outliner.">
+<meta name="claude:search" content="Story Builder is a story planner and drafting tool with a kids mode (Story Quest) and an adult mode (Story Architect). A visual story map shows which parts are covered; you build a cast, a Pixar-style story spine, setup and payoff breadcrumbs, a world codex, sticky-note ideas and drawn sketches, then check gaps, pacing, repeated words and dialogue, and ask Claude for an editor's review. Also called a story outliner, beat sheet or novel planner.">
 <style>
 :root{
   --bg:#f6f3ee;--card:#fff;--ink:#222;--muted:#6b665e;--line:#ddd6ca;--accent:#3d5a6c;--accent-ink:#fff;
@@ -79,6 +79,58 @@ h2{font-family:var(--font);margin:.2em 0}
 .prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8em;color:var(--muted);margin:8px 0}
 .print-only{display:none}
+[data-mode="kids"] .adultonly{display:none}
+details{border:1px solid var(--line);border-radius:var(--radius);margin:10px 0;background:var(--card)}
+summary{cursor:pointer;padding:8px 12px;font-weight:700}
+.ddb{padding:0 12px 12px}
+.req{border-color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.88em}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+.gap{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.gap .sev{font-size:.68em;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:999px;color:#fff;flex:none}
+.gap.high .sev{background:var(--warn)}.gap.med .sev{background:var(--accent)}.gap.low .sev{background:var(--muted)}
+.gap>span:nth-child(2){flex:1}
+.ideas{margin:4px 0 8px;padding:8px 12px;background:var(--soft);border-radius:var(--radius)}.ideas:empty{display:none}
+.rv h3{margin:.8em 0 .2em;font-family:var(--font)}.rv p,.rv li{margin:.3em 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.tabs button{border-color:var(--line);color:var(--muted)}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.node .bar{height:5px;background:var(--soft);border-radius:9px;margin:4px 6px 0;overflow:hidden}.node .bar i{display:block;height:100%;background:var(--ok)}
+body[data-theme="dark"]{--bg:#15171c;--card:#1f232a;--ink:#e8e6e1;--muted:#9aa3ad;--line:#394150;--soft:#2a303b;--field:#14171c}
+body[data-theme="sepia"]{--bg:#efe2c8;--card:#f7eed9;--ink:#3b2f1e;--muted:#7a6a50;--line:#d6c3a0;--soft:#e8d9b9;--field:#fbf5e6}
+input,textarea,select{background:var(--field,#fff)!important}
+.preview{background:var(--field,#fff)!important}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto}
+.sk{width:min(840px,100%);margin:0}
+.sk canvas{width:100%;aspect-ratio:8/5;border:2px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair;background:#fff;display:block}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);padding:0}.sw.on{outline:3px solid var(--accent);outline-offset:1px}
+.stamp{font-size:1.1em;padding:2px 7px}.stamp.on,.tl.on{background:var(--accent);color:#fff}
+.thumb{width:84px;height:52px;object-fit:cover;border:2px solid var(--line);border-radius:8px;cursor:pointer;background:#fff}
+.strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gal img{width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:8px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.note{border-radius:var(--radius);padding:10px;min-height:120px;color:#222}.note textarea{background:transparent!important;border-color:rgba(0,0,0,.15);color:#222}
+body.focus header.top,body.focus .nav{display:none}
+.focusw{max-width:720px;margin:0 auto;padding-top:16px}
+.ftext{min-height:68vh;font-family:Charter,Georgia,serif;font-size:1.15em;line-height:1.75;border:none!important;background:transparent!important;outline:none;resize:none;padding:8px 0}
+.fly{background:var(--soft);border-radius:var(--radius);padding:8px 12px;margin-top:6px}
+#modeSeg{display:inline-flex;flex-wrap:nowrap}#modeSeg button{padding:6px 12px;min-height:36px;font-size:.85em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{min-height:36px;transition:filter .12s,transform .12s}button:hover:not(:disabled){filter:brightness(1.07)}button:active:not(:disabled){transform:translateY(1px)}
+[data-mode="kids"] button{min-height:46px}
+header.top{display:block;padding:8px 16px 0}
+.hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#nav{display:flex;gap:4px;overflow-x:auto;padding:8px 0;scrollbar-width:none;align-items:center}#nav::-webkit-scrollbar{display:none}
+.navb{flex:none;border:2px solid transparent;background:transparent;color:var(--muted);padding:4px 12px;min-height:34px;font-size:.85em;border-radius:var(--radius)}
+.navb:hover{background:var(--soft)}.navb.on{background:var(--accent);color:var(--accent-ink)}
+.navb .bdg{background:var(--warn);color:#fff;border-radius:999px;font-size:.75em;padding:0 7px;margin-left:5px}
+details.menu{border:none;background:none;margin:0;position:relative}.menu summary{list-style:none;cursor:pointer;padding:6px 12px;border:2px solid var(--line);border-radius:var(--radius);font-weight:600;color:var(--muted);font-size:.85em}.menu summary::-webkit-details-marker{display:none}
+.mpanel{position:absolute;right:0;top:110%;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:6px;min-width:210px;z-index:12;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.2)}.mpanel button{text-align:left;border-color:transparent;font-size:.9em}
+.big{font-size:1.1em;padding:12px 22px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0;text-align:left}.steps>div{background:var(--soft);border-radius:var(--radius);padding:12px}.steps b{display:block}.steps small{color:var(--muted)}
+.tip{background:var(--soft);border-radius:var(--radius);padding:10px 14px;margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.goal{margin-left:auto;white-space:nowrap}
+textarea{overflow:hidden}
+main{padding-bottom:80px}
+@media(max-width:640px){header.top{padding:6px 10px 0}main{padding:12px}#brand{font-size:1em}}
 @media print{
   body{background:#fff}header.top,.trail,.nav,.noprint,#toast{display:none!important}
   .print-only{display:block}main{max-width:none}.preview{border:none}
@@ -88,17 +140,15 @@ h2{font-family:var(--font);margin:.2em 0}
 </head>
 <body data-mode="adult">
 <header class="top noprint">
-  <h1 id="brand">Story Builder</h1>
-  <div class="row">
-    <span class="seg" id="modeSeg">
-      <button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button>
-    </span>
-    <button class="small" data-act="map">🗺 Story Map</button>
-    <button class="ghost small" data-act="new">New</button>
-    <button class="ghost small" data-act="saveJson">Backup .json</button>
-    <button class="ghost small" data-act="load">Load…</button>
-    <input type="file" id="file" accept=".json,.md,.markdown" hidden>
+  <div class="hrow"><h1 id="brand">Story Builder</h1><span class="hint" id="saved"></span>
+    <div class="row" style="margin-left:auto">
+      <span class="seg" id="modeSeg"><button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button></span>
+      <details class="menu"><summary>⋯ Menu</summary><div class="mpanel"><button data-act="new">＋ New story</button><button data-act="libview">📚 Library</button><button data-act="saveJson">⬇ Backup .json</button><button data-act="load">⬆ Load backup…</button><button data-act="theme">🌓 Change theme</button><button data-act="help">❓ Help &amp; shortcuts</button></div></details>
+    </div>
   </div>
+  <div id="nav"></div>
+  <input type="file" id="file" accept=".json,.md,.markdown" hidden>
+  <input type="file" id="img" accept="image/*" hidden>
 </header>
 <main id="app"></main>
 <div id="toast"></div>
@@ -132,21 +182,83 @@ const ROLES={
 };
 const TWISTS=['The map is upside down.','Someone helpful was secretly the troublemaker.','A rainstorm changes everything.','The hero loses the one thing they need.','The sidekick knew the secret all along.','The ordinary object from Chapter 1 turns out to be magic.','Time suddenly runs out — one hour left!','The troublemaker needs help too.','The hero has to team up with their biggest fear.','A message arrives from someone long forgotten.','Everything the hero believed is slightly wrong.','The shortcut makes it worse.'];
 
+const SCOPES_ADULT=['Flash fiction','Short story','Novelette','Novella','Novel','Picture book','Chapter book outline','Screenplay beat sheet'];
+const SCOPE_INFO={
+ 'Flash fiction':[300,1000,'One moment, one turn. Use fewer, shorter beats.'],
+ 'Short story':[1500,7500,'Most magazines favour 2,500–5,000.'],
+ 'Novelette':[7500,17500,'Room for one subplot.'],
+ 'Novella':[17500,40000,'Tight cast, one main arc, one or two subplots.'],
+ 'Novel':[70000,100000,'Typical adult debut range. Expand each beat into several scenes.'],
+ 'Picture book':[400,800,'32 pages; agents like under 600 words.'],
+ 'Chapter book outline':[4000,12000,'Chapters of 300–800 words, each ending on a hook.'],
+ 'Screenplay beat sheet':[1000,2500,'About a page of script per beat note; a feature runs 90–120 pages.']
+};
+const WEIGHT={once:8,every:8,one:10,because:46,until:22,ever:6};
+const BEAT_Q={
+ once:['Whose point of view opens the story, and what is distinctive about how they see the world?','What single image or line hooks the reader at the start?','What is the protagonist’s flaw, visible without being named?','Which rule of this world must the reader learn now?'],
+ every:['What routine shows what the protagonist has, and what they are missing?','Where is pressure building under the surface?','Which detail here can be planted for later payoff?'],
+ one:['What exactly disrupts the status quo, and why can’t the protagonist ignore it?','What does the protagonist now want that they did not before?','Is it an external event rather than an internal decision?'],
+ because:['What does the previous beat directly cause? (“Because of that”, not “and then”.)','How do the stakes, costs or complications increase?','What does the protagonist try, and why does it fail or backfire?','Does a relationship or belief shift here?'],
+ until:['What choice shows the protagonist has changed (need over want)?','Which planted breadcrumbs pay off here?','What does victory cost?','Does the climax answer the question posed by the premise?'],
+ ever:['What is the new normal, and how does it echo the opening image?','What has the protagonist learned, shown rather than stated?']
+};
+const CRUMB_TYPES=['— type —','Object','Character trait / fear','Line of dialogue','Setting detail','Red herring','Skill / ability','Rule of the world'];
+const OUTCOMES=['— outcome —','Yes','No','Yes, but…','No, and furthermore…'];
+const REVIEW_KINDS={
+ dev:['Developmental edit','Overall: premise, stakes, structure, arcs, theme, and what to fix first.'],
+ struct:['Structure & pacing','Beat by beat: does each beat do its job, are proportions right against the word plan, where does it sag.'],
+ char:['Character & arc','Want / need / flaw consistency, motivation, voice, strength of the antagonist.'],
+ plant:['Setup & payoff audit','Each breadcrumb: is the plant subtle, is the payoff earned, what is missing.'],
+ line:['Line edit of my draft','Prose level: voice, clarity, show vs tell, dialogue, repetition. Needs drafted text.']
+};
+const TONES={gentle:'a warm, encouraging mentor',candid:'a candid, experienced fiction editor',blunt:'a tough, no-nonsense editor who does not soften criticism but stays constructive'};
+const fmt=n=>Number(n).toLocaleString('en-US');
+
 /* ---------- state ---------- */
+function ensure(o){
+  const D=(t,d)=>{for(const k in d)if(t[k]===undefined)t[k]=d[k]};
+  D(o,{id:uid(),view:'map',reviews:[],ui:{},beatId:'',checks:{},crumbs:[],log:{},sketches:[],codex:[],ideas:[],coverId:''});
+  D(o.ui,{open:{},tab:'plan',rkind:'dev',rtone:'candid',rfocus:'',theme:'light',focus:false,goal:'',q:'',ct:'all',fly:'',tip:true});
+  D(o.spark,{theme:'',question:'',stakes:'',ending:'',setting:'',pov:'',tense:'',tone:'',comps:''});
+  o.cast.forEach(c=>D(c,{arcType:'',arcStart:'',arcMid:'',arcTrigger:'',arcEnd:'',truth:'',age:'',look:'',backstory:'',wound:'',lie:'',fear:'',secret:'',speech:''}));
+  o.beats.forEach(b=>D(b,{lie:'',arc:'',stakes:'',emoStart:'',emoEnd:'',pov:'',setting:'',goal:'',conflict:'',outcome:'',hook:''}));
+  o.crumbs.forEach(c=>D(c,{type:'',why:'',how:''}));
+  return o;
+}
 function blank(mode){
   const b=(key)=>({id:uid(),key,note:'',draft:''});
-  return {v:1,mode:mode||'adult',step:0,started:false,
+  return ensure({v:1,mode:mode||'adult',step:0,started:false,
     spark:{title:'',genre:'Adventure',scope:'Short story',premise:'',target:''},
     cast:[{id:uid(),role:'hero',name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''}],
     beats:['once','every','one','because','because','until'].map(b),
-    crumbs:[],checks:{}};
+    crumbs:[],checks:{}});
 }
-let S=load()||blank();
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
+let pendingBeat=null,pendingFocus=null,GAPS=[],RUN=false,AI=null,DL=null;
+const IDX='sb.index',CUR='sb.current',SK=id=>'sb.story.'+id;
+function readIdx(){try{return JSON.parse(localStorage.getItem(IDX))||[]}catch(e){return[]}}
+function writeStory(){
+  try{localStorage.setItem(SK(S.id),JSON.stringify(S));
+    const ix=readIdx().filter(x=>x.id!==S.id);ix.unshift({id:S.id,title:S.spark.title,mode:S.mode,words:totalWords(),t:Date.now()});
+    localStorage.setItem(IDX,JSON.stringify(ix));localStorage.setItem(CUR,S.id);const sv=document.getElementById('saved');if(sv)sv.textContent='✓ Saved';return true}
+  catch(e){if(!writeStory.w){writeStory.w=1;toast('Storage is full. Export a backup .json now.')}return false}
+}
+function load(){
+  try{let id=localStorage.getItem(CUR);const ix=readIdx();
+    if(!id||!localStorage.getItem(SK(id)))id=ix[0]&&ix[0].id;
+    if(id){const s=JSON.parse(localStorage.getItem(SK(id)));if(s&&s.v===1)return ensure(s)}
+    const old=JSON.parse(localStorage.getItem(KEY));if(old&&old.v===1)return ensure(old);
+  }catch(e){}
+  return null;
+}
+let S=load()||blank(),LAST=0,delArm=null,UP=null;
 let timer;
-function save(){clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+function save(){clearTimeout(timer);const sv=document.getElementById('saved');if(sv)sv.textContent='Saving…';timer=setTimeout(writeStory,250)}
+function flush(){clearTimeout(timer);writeStory()}
+function switchTo(id){
+  try{const s=JSON.parse(localStorage.getItem(SK(id)));if(s&&s.v===1){S=ensure(s);LAST=totalWords();S.view='map';return true}}catch(e){}
+  return false;
+}
 const M=()=>S.mode;
-function flush(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 addEventListener('pagehide',flush);addEventListener('beforeunload',flush);
 
 /* ---------- helpers ---------- */
@@ -168,51 +280,312 @@ function crumbState(c){
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 function pathSet(path,val){
   const p=path.split('.');
-  if(['cast','beats','crumbs'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
+  if(['cast','beats','crumbs','ideas','codex','sketches'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
   else if(p.length===2)S[p[0]][p[1]]=val;
+}
+
+function targetWords(){const t=parseInt(S.spark.target);if(t>0)return t;const i=SCOPE_INFO[S.spark.scope]||[1500,7500];return Math.round((i[0]+i[1])/2/100)*100}
+function pace(b){
+  const nb=S.beats.filter(x=>x.key==='because').length||1;
+  const wt=x=>x.key==='because'?WEIGHT.because/nb:WEIGHT[x.key];
+  const tot=S.beats.reduce((n,x)=>n+wt(x),0)||1;
+  const rec=Math.max(10,Math.round(targetWords()*wt(b)/tot/10)*10);
+  const lo=Math.round(rec*.75),hi=Math.round(rec*1.25),w=words(b.draft);
+  return {rec,lo,hi,w,state:!w?'none':w<lo?'under':w>hi?'over':'ok'};
+}
+const stateIcon=st=>({none:'—',under:'⬇ short',ok:'✓ on target',over:'⬆ long'}[st]);
+function gaps(){
+  const g=[],sp=S.spark,add=(sev,text,go)=>g.push({sev,text,go:go||{}});
+  const hero=S.cast.find(c=>c.role==='hero'),foe=S.cast.find(c=>c.role==='foe');
+  if(['Fantasy','Sci-Fi'].includes(sp.genre)&&!S.codex.length)add('low','Worldbuilding: add locations, factions or rules to the World codex.',{view:'codex'});
+  if(!sp.title.trim())add('low','Give the story a working title.',{step:0,f:'spark.title'});
+  if(!sp.premise.trim())add('high','Write a one-sentence premise: who wants what, against what obstacle?',{step:0,f:'spark.premise'});
+  else if(words(sp.premise)<12)add('med','The premise is only '+words(sp.premise)+' words. Add the protagonist, the goal and the obstacle.',{step:0,f:'spark.premise'});
+  if(!sp.theme.trim())add('med','State the theme or central question: what is this story really about?',{step:0,f:'spark.theme'});
+  if(!sp.stakes.trim())add('high','What does the protagonist stand to lose? Define the stakes.',{step:0,f:'spark.stakes'});
+  if(!sp.setting.trim())add('low','Describe the setting: time, place and any world rules.',{step:0,f:'spark.setting'});
+  if(!sp.pov.trim())add('low','Choose a point of view (and tense).',{step:0,f:'spark.pov'});
+  if(!hero||!hero.name.trim())add('high','Name your protagonist.',{step:1,f:hero?`cast.${hero.id}.name`:''});
+  else{const P=`cast.${hero.id}.`,n=hero.name;
+    if(!hero.want.trim())add('high',`${n}: what do they want (external goal)?`,{step:1,f:P+'want'});
+    if(!hero.need.trim())add('high',`${n}: what do they need (the internal flaw to overcome)?`,{step:1,f:P+'need'});
+    if(hero.want.trim()&&hero.want.trim().toLowerCase()===hero.need.trim().toLowerCase())add('low',`${n}'s want and need are identical. The best arcs put them in tension.`,{step:1,f:P+'need'});
+    if(!hero.wound.trim()&&!hero.lie.trim())add('med',`${n}: what wound or false belief drives the flaw?`,{step:1,f:P+'lie'});
+    if(!hero.voice.trim())add('low',`${n}: give them a voice or quirk so dialogue is distinct.`,{step:1,f:P+'voice'});
+  }
+  if(!foe||!foe.name.trim())add('med','Define an antagonist or opposing force.',{step:1});
+  else if(!foe.want.trim())add('med',`${foe.name}: what do they want, and why do they believe they are right?`,{step:1,f:`cast.${foe.id}.want`});
+  if(!S.cast.some(c=>c.role==='ally'&&c.name.trim()))add('low','No ally yet. Someone for the protagonist to talk to?',{step:1});
+  if(!S.cast.some(c=>c.role==='wild'&&c.name.trim()))add('low','No mentor / wildcard yet.',{step:1});
+  S.beats.forEach(b=>{const L=beatLabel(b),has=b.note.trim()||b.draft.trim(),pc=pace(b);
+    if(!has)add(b.key==='one'||b.key==='until'?'high':'med',`Outline “${L}”: ${BEAT[b.key].adult}`,{beat:b.id,tab:'plan',f:`beats.${b.id}.note`});
+    if(has&&['one','because','until'].includes(b.key)&&!b.conflict.trim())add('low',`“${L}”: what is the conflict in this beat?`,{beat:b.id,tab:'scene',f:`beats.${b.id}.conflict`});
+    if(has&&b.key!=='once'&&b.key!=='ever'&&!b.stakes.trim())add('low',`“${L}”: what is at stake here?`,{beat:b.id,tab:'plan',f:`beats.${b.id}.stakes`});
+    if(pc.state==='under')add('low',`“${L}” has ${pc.w} of about ${pc.rec} recommended words. Expand it.`,{beat:b.id,tab:'draft',f:`beats.${b.id}.draft`});
+    if(pc.state==='over')add('low',`“${L}” runs ${pc.w} words against about ${pc.rec} recommended. Trim it or split it.`,{beat:b.id,tab:'draft',f:`beats.${b.id}.draft`});
+  });
+  if(!S.crumbs.length)add('med','Plant 2–3 breadcrumbs (an object, a fear, a line of dialogue) and pay them off.',{step:3});
+  else if(S.crumbs.length<3)add('low','Only '+S.crumbs.length+' breadcrumb'+(S.crumbs.length>1?'s':'')+'. Tight stories usually carry 3–5 setups.',{step:3});
+  S.crumbs.forEach(c=>{const st=crumbState(c),t=c.text.trim()||'untitled clue',f=k=>`crumbs.${c.id}.${k}`;
+    if(!c.text.trim())add('med','A breadcrumb has no description.',{step:3,f:f('text')});
+    if(st==='orphan')add('high',`Orphaned setup: “${t}” has no payoff. Where does it matter?`,{step:3,f:f('payoff')});
+    if(st==='noplant')add('high',`“${t}” pays off but was never planted.`,{step:3,f:f('plant')});
+    if(st==='order')add('med',`“${t}” pays off before it is planted.`,{step:3,f:f('plant')});
+    if(c.plant&&c.plant===c.payoff)add('low',`“${t}” is planted and paid off in the same beat. Space them out.`,{step:3,f:f('payoff')});
+    if(st==='ok'&&!c.why.trim())add('low',`Why does “${t}” matter to the story?`,{step:3,f:f('why')});
+    ['plant','payoff'].forEach(k=>{const b=beatById(c[k]);if(b&&words(b.draft)&&!S.checks[`${b.id}:${c.id}:${k}`])add('low',`Weave in “${t}” (${k}) in “${beatLabel(b)}”, then tick it off.`,{beat:b.id,tab:'clues'})});
+  });
+  const tw=totalWords(),tg=targetWords();
+  if(tw&&tw<tg*.5)add('low',`You have ${fmt(tw)} of about ${fmt(tg)} target words (${Math.round(tw/tg*100)}%).`,{step:4});
+  if(tw>tg*1.3)add('low',`The draft (${fmt(tw)} words) is well over the ${fmt(tg)} target. Raise the target or trim.`,{step:0,f:'spark.target'});
+  craft().flags.forEach(f=>g.push(f));
+  const o={high:0,med:1,low:2};return g.sort((a,b)=>o[a.sev]-o[b.sev]);
+}
+const LIE_STAGES=['— stage —','Lie intact','Lie challenged','Doubling down','Crisis / lowest point','Truth accepted','Truth lived out'];
+const ARC_TYPES=['— arc type —','Positive change','Fall / tragedy','Flat (tests their belief)','Corruption','Redemption','Disillusionment'];
+const STOP=new Set('the and that was for with his her had you not but she they them this have from were their what which would there when been will into then than your said him out about over just like one all can could more some very only also back after down even still its our how who did does too any off while where being those these because through before again such here other must each both much many once away only another around'.split(' '));
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const CRUTCH=[['just',/\bjust\b/g,5],['really',/\breally\b/g,3],['very',/\bvery\b/g,4],['suddenly',/\bsuddenly\b/g,2],['actually',/\bactually\b/g,2],['literally',/\bliterally\b/g,1],['quite',/\bquite\b/g,3],['somehow',/\bsomehow\b/g,1.5],
+ ['began / started to',/\b(?:began|started|begins|starts) to\b/g,3],['seemed / appeared',/\b(?:seemed|appeared)\b/g,4],['felt / realized / noticed / wondered',/\b(?:felt|realized|realised|noticed|wondered)\b/g,8],
+ ['-ly adverbs',/\b(?!only\b|family\b|early\b|lonely\b|friendly\b|belly\b|bully\b|jelly\b|holy\b|silly\b|ugly\b|lovely\b|reply\b)[a-z]{3,}ly\b/g,18]];
+const BOOK=/\b(exclaimed|declared|murmured|muttered|hissed|snapped|retorted|queried|growled|breathed|chuckled|laughed|sighed|opined|interjected|quipped|stated|announced|cried|gasped|barked|bellowed|purred|sneered|exhaled)\b/gi;
+const SAID=/\b(said|asked|replied|answered|whispered|shouted|yelled|called|told|added|says|asks)\b/gi;
+const SAID1=/\b(said|asked|replied|answered|whispered|shouted|yelled|called|told|added|says|asks)\b/i;
+let CRAFT=null,CRAFT_KEY='';
+function craft(){
+  const key=JSON.stringify([S.beats.map(b=>[b.id,b.key,b.draft,b.stakes,b.emoStart,b.emoEnd,b.lie,b.arc]),S.cast.map(c=>[c.id,c.name,c.role,c.arcType,c.arcStart,c.arcEnd,c.arcTrigger]),S.spark.target,S.spark.scope]);
+  if(CRAFT&&key===CRAFT_KEY)return CRAFT;
+  CRAFT_KEY=key;CRAFT=analyze();return CRAFT;
+}
+function analyze(){
+  const flags=[],add=(cat,sev,text,go)=>flags.push({cat,sev,text,go:go||{}});
+  const names=S.cast.map(c=>c.name.trim()).filter(Boolean);
+  const first=n=>n.split(/\s+/)[0];
+  const nameTok=new Set(names.flatMap(n=>n.toLowerCase().match(/[a-z']+/g)||[]));
+  const per=[],spk={},echoes=new Map(),starts=[],heads=[],untagged=[],mono=[];
+  let all=[],totalW=0,dlgWords=0,lineN=0,book=0,saidN=0,adv=0,exc=0;
+  S.beats.forEach(b=>{
+    const txt=b.draft||'',w=words(txt);totalW+=w;
+    const rec={id:b.id,key:b.key,label:beatLabel(b),w,sent:0,avg:0,sd:0,dpct:0,maxPara:0,lines:0};
+    per.push(rec);if(!w)return;
+    const paras=txt.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    rec.maxPara=Math.max(...paras.map(words));
+    const plain=txt.replace(/["“”]/g,'');
+    const sl=plain.split(/(?<=[.!?…])\s+/);
+    const sw=sl.map(words).filter(Boolean);
+    rec.sent=sw.length;rec.avg=sw.reduce((a,c)=>a+c,0)/(sw.length||1);
+    rec.sd=Math.sqrt(sw.reduce((a,c)=>a+(c-rec.avg)**2,0)/(sw.length||1));
+    const st=sl.map(x=>(x.match(/[A-Za-z']+/)||[''])[0].toLowerCase()).filter(Boolean);
+    let run=1;for(let i=1;i<st.length;i++){if(st[i]===st[i-1]){run++;if(run===3)starts.push([b,st[i]])}else run=1}
+    const toks=txt.toLowerCase().match(/[a-z']+/g)||[];all=all.concat(toks);
+    const pos={};toks.forEach((t,i)=>{if(t.length>=5&&!STOP.has(t)&&!nameTok.has(t))(pos[t]=pos[t]||[]).push(i)});
+    for(const t in pos){const a=pos[t];for(let i=0;i+2<a.length;i++)if(a[i+2]-a[i]<=50){if(!echoes.has(t))echoes.set(t,b);break}}
+    let dw=0,lc=0,r2=0,r3=0;
+    paras.forEach(pa=>{
+      const qs=[...pa.matchAll(/["“]([^"“”]+)["”]/g)];
+      const qw=qs.reduce((a,m)=>a+words(m[1]),0),narr=pa.replace(/["“][^"“”]+["”]/g,' '),nw=words(narr);
+      dw+=qw;
+      qs.forEach(m=>{const lw=words(m[1]);lc++;if(lw>=70)mono.push([b,lw]);exc+=(m[1].match(/!/g)||[]).length});
+      const isD=qs.length>0&&qw>=nw;
+      const tagged=SAID1.test(narr)||names.some(n=>new RegExp('\\b'+reEsc(first(n))+'\\b').test(narr));
+      book+=(narr.match(BOOK)||[]).length;saidN+=(narr.match(SAID)||[]).length;
+      adv+=(narr.match(/\b(?:said|asked|replied|whispered|shouted|yelled)\s+\w+ly\b/gi)||[]).length;
+      if(qs.length){const hit=names.filter(n=>first(n).length>2&&new RegExp('\\b'+reEsc(first(n))+'\\b').test(narr));
+        if(hit.length===1)qs.forEach(m=>{const o=spk[hit[0]]=spk[hit[0]]||{n:0,w:0};o.n++;o.w+=words(m[1])})}
+      if(isD&&nw<5){r2++;if(r2===6)heads.push(b)}else r2=0;
+      if(isD&&!tagged){r3++;if(r3===5)untagged.push(b)}else r3=0;
+    });
+    rec.dpct=dw/w;rec.lines=lc;dlgWords+=dw;lineN+=lc;
+  });
+  const enough=all.length>=300,k1=n=>all.length?n/all.length*1000:0;
+  const cnt={};all.forEach(t=>{if(t.length>=4&&!STOP.has(t)&&!nameTok.has(t))cnt[t]=(cnt[t]||0)+1});
+  const th=Math.max(5,Math.round(all.length*.005));
+  const over=enough?Object.entries(cnt).filter(([,n])=>n>=th).sort((a,b)=>b[1]-a[1]).slice(0,14):[];
+  const text=S.beats.map(b=>b.draft).join('\n').toLowerCase();
+  const crutch=CRUTCH.map(([l,re,lim])=>{const n=(text.match(re)||[]).length;return {l,n,k:k1(n),lim,hot:enough&&k1(n)>lim}});
+  // ---- flags: words
+  over.filter(([w])=>!CRUTCH.some(c=>c[0]===w)).slice(0,3).forEach(([w,n])=>add('word','low',`“${w}” appears ${n} times (${k1(n).toFixed(1)} per 1,000 words). Vary it or cut some.`,{view:'craft'}));
+  crutch.filter(c=>c.hot).slice(0,3).forEach(c=>add('word','low',`Watch “${c.l}”: ${c.n} uses (${c.k.toFixed(1)} per 1,000 words; aim under ${c.lim}).`,{view:'craft'}));
+  [...echoes].slice(0,3).forEach(([t,b])=>add('word','low',`Echo: “${t}” repeats 3 times within about 50 words in “${beatLabel(b)}”.`,{beat:b.id,tab:'draft'}));
+  starts.slice(0,2).forEach(([b,w])=>add('word','low',`Three sentences in a row start with “${w}” in “${beatLabel(b)}”.`,{beat:b.id,tab:'draft'}));
+  // ---- flags: pacing / rhythm
+  per.forEach(r=>{if(r.w<150||r.sent<10)return;
+    if(r.sd<r.avg*.35)add('pace','low',`Sentence rhythm in “${r.label}” is very uniform (average ${r.avg.toFixed(0)} words). Mix short and long.`,{beat:r.id,tab:'draft'});
+    else if(r.avg>28)add('pace','low',`Sentences in “${r.label}” average ${r.avg.toFixed(0)} words. Consider breaking some up.`,{beat:r.id,tab:'draft'});
+    else if(r.avg<7)add('pace','low',`Sentences in “${r.label}” average only ${r.avg.toFixed(0)} words and may read as choppy.`,{beat:r.id,tab:'draft'});
+    if(r.maxPara>220)add('pace','low',`“${r.label}” has a ${r.maxPara}-word paragraph. Break it up for air.`,{beat:r.id,tab:'draft'})});
+  if(totalW>=300){
+    const one=per.find(r=>r.key==='one');
+    if(one&&one.w){const before=per.slice(0,per.indexOf(one)).reduce((a,r)=>a+r.w,0),pc=before/totalW;
+      if(pc>.3)add('pace','med',`The inciting incident starts ${Math.round(pc*100)}% into the draft. Aim for roughly 15–25%.`,{beat:one.id,tab:'draft'})}
+    const bec=per.filter(r=>r.key==='because'&&r.w),un=per.find(r=>r.key==='until');
+    if(un&&un.w&&bec.length){const avg=bec.reduce((a,r)=>a+r.w,0)/bec.length;
+      if(un.w<avg*.6)add('pace','med',`The climax (${un.w} words) is much shorter than a typical escalation (${Math.round(avg)}). Give it room.`,{beat:un.id,tab:'draft'});
+      const oa=per.filter(r=>r.w).reduce((a,r)=>a+r.avg,0)/(per.filter(r=>r.w).length||1);
+      if(un.avg>oa*1.25&&un.sent>=8)add('pace','low',`Climax sentences (avg ${un.avg.toFixed(0)}) are longer than the rest (avg ${oa.toFixed(0)}). Tension usually wants shorter rhythm.`,{beat:un.id,tab:'draft'})}
+    if(bec.length>=2&&bec[bec.length-1].w<bec[0].w*.5)add('pace','low',`Escalations shrink (${bec[0].w} → ${bec[bec.length-1].w} words). Make sure the stakes still build.`,{beat:bec[bec.length-1].id,tab:'draft'});
+  }
+  const bb=S.beats.filter(b=>b.key==='because');
+  for(let i=1;i<bb.length;i++)if(bb[i].stakes.trim()&&bb[i].stakes.trim().toLowerCase()===bb[i-1].stakes.trim().toLowerCase())
+    add('pace','med',`“${beatLabel(bb[i])}” has the same stakes as the escalation before it. Each “because of that” should raise them.`,{beat:bb[i].id,tab:'plan',f:`beats.${bb[i].id}.stakes`});
+  S.beats.forEach(b=>{if(b.emoStart.trim()&&b.emoStart.trim().toLowerCase()===b.emoEnd.trim().toLowerCase())
+    add('pace','low',`“${beatLabel(b)}” starts and ends in the same emotional state (${b.emoStart.trim()}). A beat should change something.`,{beat:b.id,tab:'plan',f:`beats.${b.id}.emoEnd`})});
+  // ---- flags: dialogue
+  heads.slice(0,2).forEach(b=>add('dlg','low',`Talking heads in “${beatLabel(b)}”: 6+ lines of dialogue with almost no action or setting. Add beats.`,{beat:b.id,tab:'draft'}));
+  untagged.slice(0,2).forEach(b=>add('dlg','low',`Dialogue in “${beatLabel(b)}” runs 5+ paragraphs without attribution. Readers may lose track of who speaks.`,{beat:b.id,tab:'draft'}));
+  mono.slice(0,2).forEach(([b,w])=>add('dlg','low',`A ${w}-word speech in “${beatLabel(b)}”. Break it with action, reaction or another voice.`,{beat:b.id,tab:'draft'}));
+  const tags=book+saidN;
+  if(tags>=6&&book/tags>.4)add('dlg','low',`${Math.round(book/tags*100)}% of dialogue tags are showy verbs (“exclaimed”, “murmured”…). Prefer “said” and action beats.`,{view:'craft'});
+  if(adv>=3)add('dlg','low',`${adv} adverb tags (“said angrily”). Put the emotion in the line or the action.`,{view:'craft'});
+  if(dlgWords>=100&&exc/dlgWords*100>2)add('dlg','low',`${exc} exclamation marks in dialogue. Save them for the peaks.`,{view:'craft'});
+  if(totalW>=500&&dlgWords/totalW>.7)add('dlg','low',`${Math.round(dlgWords/totalW*100)}% of the draft is dialogue. Add narration or interiority.`,{view:'craft'});
+  const sp=Object.entries(spk).filter(([,o])=>o.n>=5).map(([n,o])=>[n,o.n,o.w/o.n]);
+  for(let i=0;i<sp.length;i++)for(let j=i+1;j<sp.length;j++){const a=sp[i][2],b=sp[j][2];
+    if(Math.abs(a-b)/Math.max(a,b)<.12)add('dlg','low',`${sp[i][0]} and ${sp[j][0]} speak in lines of nearly the same length (${a.toFixed(0)} vs ${b.toFixed(0)} words). Differentiate their voices.`,{view:'craft'})}
+  const hero=S.cast.find(c=>c.role==='hero');
+  if(hero&&hero.name.trim()&&lineN>=10&&!spk[hero.name.trim()])add('dlg','low',`No dialogue attributed to ${hero.name.trim()}. Check the draft names them near their lines.`,{view:'craft'});
+  // ---- flags: character arc
+  if(hero&&hero.name.trim()){
+    const n=hero.name.trim(),P=`cast.${hero.id}.`;
+    if(!hero.arcType||hero.arcType[0]==='—')add('arc','med',`${n}: choose an arc type (positive change, fall, flat…).`,{step:1,f:P+'arcType'});
+    if(!hero.arcStart.trim())add('arc','med',`${n}: who are they at the start of the story?`,{step:1,f:P+'arcStart'});
+    if(!hero.arcTrigger.trim())add('arc','low',`${n}: what moment forces them to change (or to refuse to)?`,{step:1,f:P+'arcTrigger'});
+    if(!hero.arcEnd.trim())add('arc','med',`${n}: who are they at the end of the story?`,{step:1,f:P+'arcEnd'});
+    else if(hero.arcEnd.trim().toLowerCase()===hero.arcStart.trim().toLowerCase()&&!/^Flat/.test(hero.arcType))add('arc','med',`${n}'s starting and ending states are identical. Where is the visible change?`,{step:1,f:P+'arcEnd'});
+    if(!hero.truth.trim()&&hero.lie.trim())add('arc','low',`${n}: what truth must they accept to counter the lie they believe?`,{step:1,f:P+'truth'});
+    const staged=S.beats.map(b=>[b,LIE_STAGES.indexOf(b.lie)]).filter(([,k])=>k>0);
+    const filled=S.beats.filter(b=>b.arc.trim()).length;
+    if(hero.arcStart.trim()&&filled<Math.ceil(S.beats.length/2))add('arc','low',`Track ${n}'s arc: describe their state in at least half the beats (${filled}/${S.beats.length} so far).`,{view:'craft'});
+    if(staged.length>=3){
+      if(!staged.some(([,k])=>k===4))add('arc','med','No beat is marked “Crisis / lowest point”. Where does the protagonist hit bottom?',{view:'craft'});
+      const lastB=S.beats.map(b=>b.key).lastIndexOf('because');
+      staged.forEach(([b,k],j)=>{const bi=beatIdx(b.id);
+        if(k>=5&&b.key==='because'&&bi<lastB)add('arc','low',`“${beatLabel(b)}” marks the truth accepted before the final escalation. The change may come too soon.`,{beat:b.id,tab:'plan',f:`beats.${b.id}.lie`});
+        if(j>0&&k<staged[j-1][1]-1)add('arc','low',`Arc stage regresses at “${beatLabel(b)}” (${LIE_STAGES[k]} after ${LIE_STAGES[staged[j-1][1]]}). Intentional?`,{beat:b.id,tab:'plan',f:`beats.${b.id}.lie`})});
+    }
+  }
+  return {per,over,crutch,flags,totalW,dlgWords,lineN,book,saidN,adv,exc,spk,echoes:[...echoes],starts,heads,untagged,mono,words:all.length};
+}
+function craftSummary(){
+  const C=craft();
+  const sp=Object.entries(C.spk).map(([n,o])=>`${n}: ${o.n} lines, avg ${(o.w/o.n).toFixed(0)} words`).join('; ');
+  return `Dialogue: ${C.totalW?Math.round(C.dlgWords/C.totalW*100):0}% of drafted words, ${C.lineN} lines${sp?' ('+sp+')':''}.\nMost repeated words: ${C.over.slice(0,8).map(([w,n])=>w+' ×'+n).join(', ')||'n/a'}.\nAutomatic craft flags:\n${C.flags.map(f=>'- '+f.text).join('\n')||'- none'}`;
+}
+function flagRow(f,i){return `<div class="gap ${f.sev}"><span class="sev">${f.sev}</span><span>${esc(f.text)}</span><span class="row">${f.go.view==='craft'?'':`<button class="small" data-act="cgap" data-i="${i}">Go →</button>`}</span></div>`}
+function craftView(){
+  const C=craft(),hero=S.cast.find(c=>c.role==='hero')||{},n=S.beats.length;
+  const X=i=>150+(n>1?i*(430/(n-1)):215),Y=k=>140-(k-1)*20;
+  const pts=S.beats.map((b,i)=>[i,LIE_STAGES.indexOf(b.lie)]).filter(([,k])=>k>0);
+  const chart=`<svg viewBox="0 0 600 175" style="width:100%;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)">
+    ${[1,2,3,4,5,6].map(k=>`<line x1="145" x2="590" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--line)" stroke-dasharray="3 5"/><text x="6" y="${Y(k)+3}" font-size="9" fill="var(--muted)">${esc(LIE_STAGES[k])}</text>`).join('')}
+    ${pts.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts.map(([i,k])=>X(i)+','+Y(k)).join(' ')}"/>`:''}
+    ${pts.map(([i,k])=>`<circle cx="${X(i)}" cy="${Y(k)}" r="5" fill="var(--accent)"/>`).join('')}
+    ${S.beats.map((b,i)=>`<text x="${X(i)}" y="165" font-size="10" text-anchor="middle" fill="var(--muted)">${i+1}</text>`).join('')}</svg>`;
+  const arcRows=S.beats.map((b,i)=>`<tr><td>${i+1}. ${esc(beatLabel(b))}</td><td>${esc(b.lie&&b.lie[0]!=='—'?b.lie:'—')}</td><td>${esc(b.arc||'—')}</td><td>${esc(b.emoStart||'?')} → ${esc(b.emoEnd||'?')}</td><td><button class="small ghost" data-act="openbeat" data-v="${b.id}" data-tab="plan">Edit</button></td></tr>`).join('');
+  const mx=Math.max(1,...C.per.map(r=>Math.max(r.w,pace(S.beats.find(b=>b.id===r.id)).rec)));
+  const bw=Math.min(60,480/Math.max(1,n)),bars=C.per.map((r,i)=>{const rc=pace(S.beats.find(b=>b.id===r.id)).rec,x=40+i*(bw+10);
+    return `<rect x="${x}" y="${130-rc/mx*110}" width="${bw}" height="${rc/mx*110}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><rect x="${x+bw*.2}" y="${130-r.w/mx*110}" width="${bw*.6}" height="${r.w/mx*110}" fill="var(--accent)"/><text x="${x+bw/2}" y="146" font-size="10" text-anchor="middle" fill="var(--muted)">${i+1}</text>`}).join('');
+  const rows=C.per.map((r,i)=>{const pc=pace(S.beats.find(b=>b.id===r.id));return `<tr><td>${i+1}. ${esc(r.label)}</td><td>${fmt(r.w)}</td><td>~${fmt(pc.rec)}</td><td>${r.w?r.avg.toFixed(1):'—'}</td><td>${r.w?r.sd.toFixed(1):'—'}</td><td>${r.w?Math.round(r.dpct*100)+'%':'—'}</td><td>${r.w?fmt(r.maxPara):'—'}</td></tr>`}).join('');
+  const fl=cat=>{const l=C.flags.map((f,i)=>[f,i]).filter(([f])=>f.cat===cat);return l.length?l.map(([f,i])=>flagRow(f,i)).join(''):'<p class="ok">No issues found.</p>'};
+  const draftOk=C.totalW>=300;
+  const sp=Object.entries(C.spk).map(([n,o])=>`<tr><td>${esc(n)}</td><td>${o.n}</td><td>${(o.w/o.n).toFixed(1)}</td></tr>`).join('');
+  const tg=C.saidN+C.book;
+  return `<div class="row" style="justify-content:space-between"><h2>📊 Craft check</h2><div class="row"><button class="small ghost" data-act="map">🗺 Map</button><button class="small primary" data-act="editor">🧐 Editor’s review</button></div></div>
+   <p class="hint">Automatic checks on what you have planned and drafted. They are prompts for you, not rules. ${draftOk?'':'<b>Text checks (pacing, words, dialogue) switch on once you have about 300 words of draft.</b>'}</p>
+   <div class="card"><h2>📈 Character arc${hero.name?`: ${esc(hero.name)}`:''}</h2><p class="hint">${hero.arcType&&hero.arcType[0]!=='—'?esc(hero.arcType):'No arc type chosen'} · starts as <i>${esc(hero.arcStart||'?')}</i> → ends as <i>${esc(hero.arcEnd||'?')}</i>${hero.lie?` · believes <i>“${esc(hero.lie)}”</i>`:''}${hero.truth?` · must accept <i>“${esc(hero.truth)}”</i>`:''}</p>
+   ${chart}<p class="hint">Dots show the lie / truth stage you set on each beat (Plan tab). A healthy positive arc climbs, hits a crisis, then resolves.</p>
+   <table><tr><th>Beat</th><th>Lie / truth stage</th><th>Arc state</th><th>Emotion</th><th></th></tr>${arcRows}</table><div style="margin-top:8px">${fl('arc')}</div></div>
+   <div class="card"><h2>⏱ Pacing</h2><svg viewBox="0 0 600 155" style="width:100%;max-width:720px"><text x="4" y="14" font-size="10" fill="var(--muted)">dashed = recommended · solid = written</text>${bars}</svg>
+   <table><tr><th>Beat</th><th>Words</th><th>Rec.</th><th>Avg sentence</th><th>Variety (SD)</th><th>Dialogue</th><th>Longest para</th></tr>${rows}</table><div style="margin-top:8px">${fl('pace')}</div></div>
+   <div class="card"><h2>🔁 Overused words</h2>${draftOk?`<p><b>Most repeated:</b> ${C.over.length?C.over.map(([w,c])=>`<span class="pill">${esc(w)} ×${c}</span>`).join(''):'nothing stands out'}</p>
+   <table><tr><th>Crutch / filter words</th><th>Uses</th><th>Per 1,000 words</th><th>Aim under</th></tr>${C.crutch.map(c=>`<tr><td>${c.hot?'<span class="warn">⚠</span> ':''}${esc(c.l)}</td><td>${c.n}</td><td>${c.k.toFixed(1)}</td><td>${c.lim}</td></tr>`).join('')}</table>`:'<p class="hint">Needs more draft.</p>'}<div style="margin-top:8px">${fl('word')}</div></div>
+   <div class="card"><h2>💬 Dialogue flow</h2>${draftOk?`<div class="stats"><div class="stat"><b>${Math.round(C.dlgWords/C.totalW*100)}%</b>dialogue</div><div class="stat"><b>${C.lineN}</b>lines</div><div class="stat"><b>${C.lineN?(C.dlgWords/C.lineN).toFixed(0):0}</b>avg words / line</div><div class="stat"><b>${tg?Math.round(C.saidN/tg*100):0}%</b>plain “said” tags</div></div>
+   ${sp?`<table style="margin-top:8px"><tr><th>Speaker (attributed lines)</th><th>Lines</th><th>Avg words</th></tr>${sp}</table>`:'<p class="hint">Speakers are matched when a character’s first name sits next to their quote.</p>'}`:'<p class="hint">Needs more draft.</p>'}<div style="margin-top:8px">${fl('dlg')}</div></div>`;
+}
+
+function goGap(g){const o=g.go;
+  if(o.view){S.view=o.view;pendingFocus=null;return}
+  if(o.beat){S.view='beat';S.beatId=o.beat;S.ui.tab=o.tab||'plan'}else{S.view='wizard';S.step=o.step||0}
+  pendingFocus=o.f||null;
+}
+function mdLite(t){
+  const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
+  const out=[];let ul=false,m;
+  for(const l of esc(t).split('\n')){
+    if(m=l.match(/^#{1,4}\s+(.*)/)){if(ul){out.push('</ul>');ul=false}out.push('<h3>'+inl(m[1])+'</h3>')}
+    else if(m=l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/)){if(!ul){out.push('<ul>');ul=true}out.push('<li>'+inl(m[1])+'</li>')}
+    else{if(ul){out.push('</ul>');ul=false}if(l.trim())out.push('<p>'+inl(l)+'</p>')}
+  }
+  if(ul)out.push('</ul>');return out.join('');
 }
 
 /* ---------- rendering ---------- */
 const fld=(path,label,val,opts={})=>{
-  const tag=opts.area?`<textarea data-p="${path}" placeholder="${esc(opts.ph||'')}">${esc(val)}</textarea>`
-    :`<input data-p="${path}" value="${esc(val)}" placeholder="${esc(opts.ph||'')}">`;
+  const c=opts.req&&!String(val).trim()?' class="req"':'';
+  const tag=opts.area?`<textarea${c} data-p="${path}" placeholder="${esc(opts.ph||'')}">${esc(val)}</textarea>`
+    :`<input${c} data-p="${path}" value="${esc(val)}" placeholder="${esc(opts.ph||'')}"${opts.list?` list="${opts.list}"`:''}>`;
   return `<label>${label}</label>${tag}`;
 };
-const sel=(path,label,val,list)=>`<label>${label}</label><select data-p="${path}">${list.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+const sel=(path,label,val,list)=>{if(val&&!list.includes(val))list=[val,...list];return `<label>${label}</label><select data-p="${path}">${list.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`};
+const dd=(id,title,inner,def)=>`<details data-d="${id}" ${(S.ui.open[id]===undefined?def:S.ui.open[id])?'open':''}><summary>${title}</summary><div class="ddb">${inner}</div></details>`;
 const kid=()=>M()==='kids';
+const EMO={spark:'✨',cast:'🦸',once:'🏡',every:'🔁',one:'⚡',because:'🌀',until:'🏆',ever:'🌅',review:'🏁'};
 
 function render(){
-  document.body.dataset.mode=S.mode;
+  document.body.dataset.mode=S.mode;document.body.dataset.theme=S.ui.theme||'light';
   $('#brand').textContent=kid()?'📚 Story Quest':'Story Architect';
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  GAPS=S.started&&!kid()?gaps():[];
   const app=$('#app');
-  if(!S.started){app.innerHTML=welcome();return}
-  if((S.view||'map')==='map'){app.innerHTML=mapView();return}
-  const t=STEPS[M()];
-  const trail=`<div class="trail noprint"><button data-act="map">🗺 Map</button>${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
-  const body=[stepSpark,stepCast,stepSpine,stepCrumbs,stepDraft,stepReview][S.step]();
-  const nav=`<div class="nav noprint"><button ${S.step===0?'disabled':''} data-act="prev">← Back</button><button class="primary" ${S.step===5?'disabled':''} data-act="next">${kid()?'Next adventure →':'Next →'}</button></div>`;
-  app.innerHTML=trail+body+nav;
+  if(!S.started){app.innerHTML=welcome();$('#nav').innerHTML='';return}
+  let v=S.view||'map';if(kid()&&['beat','gaps','editor','craft'].includes(v))v='map';
+  if(v==='map')app.innerHTML=mapView();
+  else if(v==='beat')app.innerHTML=S.ui.focus?focusView():beatView();
+  else if(v==='codex')app.innerHTML=codexView();
+  else if(v==='ideas')app.innerHTML=ideasView();
+  else if(v==='sketchbook')app.innerHTML=sketchView();
+  else if(v==='library')app.innerHTML=libraryView();
+  else if(v==='gaps')app.innerHTML=gapsView();
+  else if(v==='editor')app.innerHTML=editorView();
+  else if(v==='craft')app.innerHTML=craftView();
+  else{
+    const t=STEPS[M()];
+    const trail=`<div class="trail noprint"><button data-act="map">🗺 Map</button>${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
+    const body=[stepSpark,stepCast,stepSpine,stepCrumbs,stepDraft,stepReview][S.step]();
+    const nav=`<div class="nav noprint"><button ${S.step===0?'disabled':''} data-act="prev">← Back</button><button class="primary" ${S.step===5?'disabled':''} data-act="next">${kid()?'Next adventure →':'Next →'}</button></div>`;
+    app.innerHTML=trail+body+nav;
+  }
+  const foc=v==='beat'&&S.ui.focus;document.body.classList.toggle('focus',!!foc);
+  $('#nav').innerHTML=foc?'':toolbar();
+  document.querySelectorAll('#app textarea[data-p]').forEach(grow);
+  if(pendingFocus){const el=document.querySelector(`[data-p="${pendingFocus}"]`);pendingFocus=null;
+    if(el){const d=el.closest('details');if(d)d.open=true;el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}
 }
-const EMO={spark:'✨',cast:'🦸',once:'🏡',every:'🔁',one:'⚡',because:'🌀',until:'🏆',ever:'🌅',review:'🏁'};
 function mapNodes(){
-  const sp=S.spark,named=S.cast.filter(c=>c.name.trim()).length;
-  const n=[];
-  n.push({k:'spark',em:EMO.spark,label:kid()?'The Spark':'Premise',step:0,
-    st:(sp.title&&sp.premise)?'done':(sp.title||sp.premise)?'part':'empty',txt:sp.title||'Add a title & idea'});
+  const sp=S.spark,named=S.cast.filter(c=>c.name.trim()).length,hero=S.cast.find(c=>c.role==='hero'),foe=S.cast.find(c=>c.role==='foe');
+  const gn=f=>GAPS.filter(f).length,n=[];
+  n.push({k:'spark',em:EMO.spark,label:kid()?'The Spark':'Premise & Theme',step:0,
+    st:kid()?((sp.title&&sp.premise)?'done':(sp.title||sp.premise)?'part':'empty'):((sp.title&&sp.premise&&sp.theme&&sp.stakes)?'done':(sp.title||sp.premise||sp.theme||sp.stakes)?'part':'empty'),
+    txt:sp.title||'Add a title & idea',gaps:gn(g=>!g.go.beat&&g.go.step===0)});
   n.push({k:'cast',em:EMO.cast,label:kid()?'The Cast':'Cast',step:1,
-    st:(S.cast[0]&&S.cast[0].name.trim()&&named>1)?'done':named?'part':'empty',txt:named?named+' character'+(named>1?'s':''):'Meet your hero'});
-  S.beats.forEach(b=>{const w=words(b.draft);
+    st:kid()?((S.cast[0]&&S.cast[0].name.trim()&&named>1)?'done':named?'part':'empty'):((hero&&hero.name&&hero.want&&hero.need&&foe&&foe.name)?'done':named?'part':'empty'),
+    txt:named?named+' character'+(named>1?'s':''):'Meet your hero',gaps:gn(g=>!g.go.beat&&g.go.step===1)});
+  S.beats.forEach(b=>{const w=words(b.draft),p=pace(b),done=kid()?w>0:(w>0&&p.state!=='under');
     n.push({k:'beat',beat:b.id,em:EMO[b.key],label:beatLabel(b),step:4,
-      st:w?'done':b.note.trim()?'part':'empty',txt:w?w+' words written':b.note.trim()?'outlined':'not started'})});
+      st:done?'done':(w||b.note.trim())?'part':'empty',
+      txt:kid()?(w?w+' words written':b.note.trim()?'outlined':'not started'):(w?`${fmt(w)} / ~${fmt(p.rec)} words`:b.note.trim()?`outlined · ~${fmt(p.rec)} words to write`:'not started'),
+      pct:kid()?0:Math.min(100,p.w/p.rec*100),gaps:gn(g=>g.go.beat===b.id)})});
   const tw=totalWords();
   n.push({k:'review',em:EMO.review,label:kid()?'Share it!':'Review & Export',step:5,
-    st:S.beats.length&&S.beats.every(b=>words(b.draft))?'done':tw?'part':'empty',txt:tw+' words total'});
+    st:S.beats.length&&S.beats.every(b=>kid()?words(b.draft):pace(b).state==='ok'||pace(b).state==='over')?'done':tw?'part':'empty',txt:fmt(tw)+(kid()?'':' / '+fmt(targetWords()))+' words total'});
   return n;
+}
+function gapRow(g,i,compact){
+  return `<div class="gap ${g.sev}"><span class="sev">${g.sev}</span><span>${esc(g.text)}</span><span class="row"><button class="small" data-act="gap" data-i="${i}">Fix →</button>${compact?'':`<button class="small ghost" data-act="ideas" data-i="${i}">💡 Ideas</button>`}</span></div>${compact?'':`<div class="ideas" id="ideas-${i}"></div>`}`;
 }
 function mapView(){
   const nodes=mapNodes(),W=Math.max(300,($('#app').clientWidth||940)-38);
-  const cols=Math.max(2,Math.min(5,Math.floor(W/210))),cw=W/cols,nw=cw-56,nh=(kid()?158:150)+(cols<3?26:0),rh=nh+60;
+  const cols=Math.max(2,Math.min(5,Math.floor(W/210))),cw=W/cols,nw=cw-56,nh=(kid()?158:176)+(cols<3?26:0),rh=nh+60;
   const rows=Math.ceil(nodes.length/cols),H=rows*rh+30;
   nodes.forEach((nd,i)=>{const r=Math.floor(i/cols);let c=i%cols;if(r%2)c=cols-1-c;nd.x=c*cw+cw/2;nd.y=r*rh+nh/2+30;nd.r=r});
   const covered=nodes.filter(n=>n.st==='done').length;
@@ -226,7 +599,6 @@ function mapView(){
     else d=`M${a.x} ${a.y+nh/2}C${a.x} ${a.y+nh/2+50} ${b.x} ${b.y-nh/2-50} ${b.x} ${b.y-nh/2}`;
     svg+=`<path d="${d}" fill="none" stroke="${on?'var(--ok)':'var(--line)'}" stroke-width="${sw}" stroke-linecap="round" ${on?'':`stroke-dasharray="${sw*2} ${sw*2.2}"`}/>`;
   }
-  // breadcrumb arcs
   const byBeat={};nodes.forEach(n=>{if(n.beat)byBeat[n.beat]=n});
   const chips={};
   S.crumbs.forEach(c=>{
@@ -237,97 +609,240 @@ function mapView(){
       svg+=`<path d="M${a.x} ${a.y-nh/2+2}Q${mx} ${y-70} ${b.x} ${b.y-nh/2+2}" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"/>`}
   });
   const html=nodes.map((n,i)=>{
-    const ch=(n.beat&&chips[n.beat]||[]).slice(0,2).map(c=>`<span class="chip ${c[0]}">${c[1]}</span>`).join('');
-    const mini=n.beat?`<div class="mini"><button class="small ghost" data-act="goto" data-step="2" data-beat="${n.beat}">✎ Outline</button><button class="small" data-act="goto" data-step="4" data-beat="${n.beat}">Write</button></div>`:'';
-    return `<div class="node ${n.st} ${i===here?'here':''}" style="left:${n.x-nw/2}px;top:${n.y-nh/2}px;width:${nw}px;height:${nh}px" data-act="goto" data-step="${n.step}" ${n.beat?`data-beat="${n.beat}"`:''}>
-      <div class="num">${i+1}</div><div class="em">${n.em}${n.st==='done'?' ✅':''}</div><div class="nl">${esc(n.label)}</div><div class="st">${esc(n.txt)}</div>${ch}${mini}</div>`}).join('');
+    const gc=(!kid()&&n.gaps)?`<span class="chip bad">⚠ ${n.gaps} gap${n.gaps>1?'s':''}</span>`:'';
+    const ch=gc+(n.beat&&chips[n.beat]||[]).slice(0,kid()?2:1).map(c=>`<span class="chip ${c[0]}">${c[1]}</span>`).join('');
+    const bar=(!kid()&&n.beat)?`<div class="bar"><i style="width:${n.pct}%"></i></div>`:'';
+    const mini=n.beat?(kid()?`<div class="mini"><button class="small ghost" data-act="goto" data-step="2" data-beat="${n.beat}">✎ Outline</button><button class="small" data-act="goto" data-step="4" data-beat="${n.beat}">Write</button></div>`
+      :`<div class="mini"><button class="small ghost" data-act="openbeat" data-v="${n.beat}" data-tab="plan">🧭 Plan</button><button class="small" data-act="openbeat" data-v="${n.beat}" data-tab="draft">✍️ Draft</button></div>`):'';
+    const act=(!kid()&&n.beat)?`data-act="openbeat" data-v="${n.beat}" data-tab="plan"`:`data-act="goto" data-step="${n.step}"${n.beat?` data-beat="${n.beat}"`:''}`;
+    return `<div class="node ${n.st} ${i===here?'here':''}" style="left:${n.x-nw/2}px;top:${n.y-nh/2}px;width:${nw}px;height:${nh}px" ${act}>
+      <div class="num">${i+1}</div><div class="em">${n.em}${n.st==='done'?' ✅':''}</div><div class="nl">${esc(n.label)}</div><div class="st">${esc(n.txt)}</div>${bar}${ch}${mini}</div>`}).join('');
   const flag=here>=0?`<div class="here-flag" style="left:${nodes[here].x-12}px;top:${nodes[here].y-nh/2-30}px">📍</div>`:'';
   let deco='';
   if(kid()){const d=['⭐','☁️','🌲','🦋','🌈','🎈','🌟','🐦'];
     for(let i=0;i<10;i++)deco+=`<span class="deco" style="left:${(i*37+11)%92}%;top:${(i*53+7)%90}%">${d[i%d.length]}</span>`}
   const pct=Math.round(covered/nodes.length*100);
-  return `<h2>${kid()?'Your Story Map 🗺️':'Story Map'}</h2>
-   <p class="hint">${kid()?'Follow the path! Tap a stop to work on it. Green stops are finished.':'Click any stop to work on it. Solid green path = covered; dashed = still to do. Dotted arcs link each breadcrumb’s plant to its payoff.'}</p>
+  let panel='';
+  if(!kid()){const tw=totalWords(),tg=targetWords();
+    panel=`<div class="card"><div class="row" style="justify-content:space-between"><h2>⚠ Gaps to fill (${GAPS.length})</h2><div class="row"><button class="small" data-act="gapsview">See all</button><button class="small" data-act="craftview">📊 Craft check</button><button class="small primary" data-act="editor">🧐 Editor’s review</button></div></div>
+     ${GAPS.slice(0,6).map((g,i)=>gapRow(g,i,true)).join('')||'<p class="ok">No gaps found. Ask the editor for a review.</p>'}</div>
+     <div class="card"><b>Draft:</b> ${fmt(tw)} of about ${fmt(tg)} words (${Math.round(tw/tg*100)}%) · ${esc(S.spark.scope)} · <button class="small ghost" data-act="step" data-v="0">Change target</button></div>`;
+  }
+  const cover=S.sketches.find(x=>x.id===S.coverId);
+  const gp=Math.min(100,(S.log[today()]||0)/goal()*100);
+  return `<div class="row" style="align-items:center">${cover?`<img class="thumb" style="width:96px;height:60px" src="${cover.data}" data-act="sketchview">`:''}<h2>${kid()?'Your Story Map 🗺️':'Story Map'}${S.spark.title?`: ${esc(S.spark.title)}`:''}</h2></div>
+   <p class="hint">${kid()?'Follow the path! Tap a stop to work on it. Green stops are finished.':'Click a stop to open its workbench (plan, scene sheet, draft, clues). Solid green path = drafted to its word recommendation; dotted arcs link each breadcrumb’s plant to its payoff.'}</p>
    <div class="prog"><i style="width:${pct}%"></i></div><div class="hint"><b>${covered}/${nodes.length}</b> stops covered · ${S.crumbs.filter(c=>crumbState(c)==='ok').length}/${S.crumbs.length} breadcrumbs paid off${here>=0?` · 📍 next: <b>${esc(nodes[here].label)}</b>`:' · 🎉 every stop is covered!'}</div>
+   <div class="row noprint" style="margin:10px 0"><button class="primary big" data-act="continue">▶ ${kid()?'Keep going':'Continue'}: ${esc((here>=0?nodes[here]:nodes[nodes.length-1]).label)}</button></div>
+   ${S.ui.tip?`<div class="tip noprint"><span>👋 <b>Tip:</b> click any stop on the map to work on it. Use <b>Continue</b> whenever you are not sure what is next.</span><button class="small ghost" data-act="hidetip">Got it</button></div>`:''}
+   <div class="card noprint"><span data-goal>${goalText()}</span><div class="prog"><i data-goalbar style="width:${gp}%"></i></div><label style="display:inline">Daily goal (words)</label> <input data-p="ui.goal" value="${esc(S.ui.goal)}" placeholder="${goal()}" style="width:90px;display:inline-block"></div>
    <div class="board" style="height:${H}px">${deco}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${html}${flag}</div>
-   <div class="legend"><span>✅ drafted</span><span style="color:var(--accent)">▮ outlined</span><span>⬜ not started</span><span>🔑 plant</span><span>🎯 payoff</span><span>⚠ orphaned clue</span></div>`;
+   <div class="legend"><span>✅ drafted</span><span style="color:var(--accent)">▮ outlined</span><span>⬜ not started</span><span>🔑 plant</span><span>🎯 payoff</span><span>⚠ orphaned clue / gaps</span></div>${panel}`;
 }
 function welcome(){return `<div class="welcome card">
   <h2 style="font-size:2em">${kid()?'Let’s make a story!':'Build a story that holds together'}</h2>
-  <p class="hint">Six steps, one story spine, and clues that pay off. Everything saves on your device — nothing is uploaded.</p>
+  <p class="hint">Plan, sketch and draft with a map that shows what is done and what is missing. Everything saves privately on this device.</p>
+  <div class="steps"><div>🧒 ✒️<b>1. Pick your style</b><small>Story Quest is playful; Story Architect is craft-focused. Switch any time.</small></div><div>🗺<b>2. Follow the map</b><small>Click a stop, fill it in, and watch the path turn green.</small></div><div>⬇️<b>3. Export</b><small>Markdown, manuscript, printable book or backup.</small></div></div>
   <div class="choice">
     <button class="primary" data-act="begin" data-v="kids">🧒 Story Quest<br><small>for young writers</small></button>
     <button data-act="begin" data-v="adult">✒️ Story Architect<br><small>for craft-minded writers</small></button>
-  </div></div>`}
+  </div>
+  <p class="hint" style="margin-top:20px">Just looking around? <button class="small ghost" data-act="sample" data-v="adult">Open the example story</button> <button class="small ghost" data-act="sample" data-v="kids">…in kids mode</button></p></div>`}
 
-function stepSpark(){const s=S.spark;return `<div class="card"><h2>${kid()?'Where does the idea start?':'The Spark'}</h2>
-  <p class="hint">${kid()?'Pick a name and a vibe for your story.':'Working title, genre, scope and a one-line premise.'}</p>
-  <div class="grid"><div>${fld('spark.title',kid()?'Story title':'Working title',s.title,{ph:kid()?'The Clockwork Fox':''})}</div>
+function wordPlan(){
+  const t=targetWords(),info=SCOPE_INFO[S.spark.scope];
+  const rows=S.beats.map(b=>{const p=pace(b);return `<tr><td>${esc(beatLabel(b))}</td><td>~${fmt(p.rec)}</td><td>${fmt(p.lo)}–${fmt(p.hi)}</td><td>${fmt(p.w)}</td><td>${stateIcon(p.state)}</td></tr>`}).join('');
+  return `<div class="card"><h2>📏 Word-count plan</h2><p class="hint">${info?`${esc(S.spark.scope)}: typically ${fmt(info[0])}–${fmt(info[1])} words. ${esc(info[2])} `:''}Working target: <b>${fmt(t)}</b>${S.spark.target?'':' (midpoint of the range; set your own above)'}. Beats are weighted roughly 8 / 8 / 10 / 46 (split across escalations) / 22 / 6 per cent.</p>
+   <table><tr><th>Beat</th><th>Recommended</th><th>Healthy range</th><th>Written</th><th>Status</th></tr>${rows}<tr><td><b>Total</b></td><td><b>${fmt(t)}</b></td><td></td><td><b>${fmt(totalWords())}</b></td><td></td></tr></table></div>`;
+}
+function stepSpark(){const s=S.spark;
+  const core=`<div class="grid"><div>${fld('spark.title',kid()?'Story title':'Working title',s.title,{ph:kid()?'The Clockwork Fox':''})}</div>
   <div>${sel('spark.genre',kid()?'What kind of story?':'Genre / vibe',s.genre,GENRES)}</div>
-  <div>${sel('spark.scope',kid()?'How big?':'Target scope',s.scope,SCOPES)}</div>
-  ${kid()?'':`<div>${fld('spark.target','Word-count target (optional)',s.target,{ph:'e.g. 5000'})}</div>`}</div>
-  ${fld('spark.premise',kid()?'What is your story about, in one sentence?':'Premise / logline',s.premise,{area:1,ph:kid()?'A girl and a grumpy pigeon hunt for a missing dog.':'When ___ , a ___ must ___ or else ___.'})}</div>`}
+  <div>${sel('spark.scope',kid()?'How big?':'Target scope',s.scope,kid()?SCOPES:SCOPES_ADULT)}</div>
+  ${kid()?'':`<div>${fld('spark.target','Word-count target (optional)',s.target,{ph:'e.g. 5000 (default '+fmt(targetWords())+')'})}</div>`}</div>
+  ${fld('spark.premise',kid()?'What is your story about, in one sentence?':'Premise / logline',s.premise,{area:1,req:!kid(),ph:kid()?'A girl and a grumpy pigeon hunt for a missing dog.':'When ___ , a ___ must ___ or else ___.'})}`;
+  if(kid())return `<div class="card"><h2>Where does the idea start?</h2><p class="hint">Pick a name and a vibe for your story.</p>${core}<label>Draw your world!</label>${sketchStrip('story','story')}</div>`;
+  return `<div class="card"><h2>The Spark</h2><p class="hint">Premise, theme and world. Red-outlined fields are gaps the editor will flag.</p>${core}
+   <label>World map / mood sketches</label>${sketchStrip('story','story')}
+   ${dd('sp-theme','🎯 Theme & stakes',fld('spark.theme','Theme / what the story is really about',s.theme,{req:1,area:1,ph:'e.g. Loyalty costs something.'})+fld('spark.question','Central dramatic question',s.question,{ph:'Will ___ manage to ___?'})+fld('spark.stakes','Stakes: what is lost if the protagonist fails?',s.stakes,{req:1,area:1})+fld('spark.ending','Intended ending (happy, bittersweet, tragic, ambiguous…)',s.ending),true)}
+   ${dd('sp-world','🌍 World, voice & tone',fld('spark.setting','Setting: time, place, world rules',s.setting,{area:1})+`<div class="grid"><div>${fld('spark.pov','Point of view',s.pov,{ph:'e.g. close third on Maya'})}</div><div>${fld('spark.tense','Tense',s.tense,{ph:'past / present'})}</div></div>`+fld('spark.tone','Tone & style notes',s.tone)+fld('spark.comps','Comparable titles / inspirations',s.comps),false)}</div>${wordPlan()}`;
+}
 
 function stepCast(){
   const count=r=>S.cast.filter(c=>c.role===r).length;
   const adds=Object.entries(ROLES).map(([r,d])=>`<button class="small" data-act="addCast" data-v="${r}" ${count(r)>=d.max?'disabled':''}>+ ${d[M()]} (${count(r)}/${d.max})</button>`).join(' ');
-  const cards=S.cast.map(c=>{const p=`cast.${c.id}.`;return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${ROLES[c.role][M()]}</span><button class="ghost small" data-act="delCast" data-v="${c.id}">Remove</button></div>
-   ${fld(p+'name',kid()?'Name':'Name',c.name)}
+  const names=S.cast.filter(c=>c.name.trim()).map(c=>`<option value="${esc(c.name)}">`).join('');
+  const cards=S.cast.map(c=>{const p=`cast.${c.id}.`,hero=c.role==='hero';return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${ROLES[c.role][M()]}</span><button class="ghost small" data-act="delCast" data-v="${c.id}">Remove</button></div>
+   ${fld(p+'name','Name',c.name,{req:!kid()&&(hero||c.role==='foe')})}
    ${kid()?fld(p+'trait','Superpower / best trait',c.trait)+fld(p+'flaw','Funny flaw',c.flaw)+fld(p+'want','One thing they want',c.want)
-   :fld(p+'want','Want (external goal)',c.want)+fld(p+'need','Need (internal flaw / growth)',c.need)+fld(p+'voice','Voice / quirk',c.voice)+fld(p+'relation','Relationship to protagonist',c.relation)}</div>`}).join('');
+   :fld(p+'want','Want (external goal)',c.want,{req:hero||c.role==='foe'})+fld(p+'need','Need (internal flaw / growth)',c.need,{req:hero})+fld(p+'trait','Strength / key trait',c.trait)+fld(p+'flaw','Flaw',c.flaw)+fld(p+'voice','Voice / quirk',c.voice)+fld(p+'relation','Relationship to protagonist',c.relation)
+   +dd('a-'+c.id,'📈 Character arc',sel(p+'arcType','Arc type',c.arcType||ARC_TYPES[0],ARC_TYPES)+fld(p+'arcStart','Who are they at the start?',c.arcStart,{req:hero,area:1})+fld(p+'lie','Lie they believe',c.lie)+fld(p+'arcTrigger','What forces change (the moment of truth)?',c.arcTrigger,{area:1})+fld(p+'arcMid','Midpoint shift / false victory',c.arcMid,{area:1})+fld(p+'truth','Truth they must accept',c.truth)+fld(p+'arcEnd','Who are they at the end?',c.arcEnd,{req:hero,area:1}),hero)
+   +dd('c-'+c.id,'🔍 Go deeper',fld(p+'age','Age & background',c.age)+fld(p+'look','Appearance & presence',c.look)+fld(p+'backstory','Backstory that matters',c.backstory,{area:1})+fld(p+'wound','Wound / ghost',c.wound)+fld(p+'fear','Deepest fear',c.fear)+fld(p+'secret','Secret',c.secret)+fld(p+'speech','Speech patterns & catchphrases',c.speech),false)}
+   <label>${kid()?'Draw your character!':'Character sketches'}</label>${sketchStrip('cast',c.id)}</div>`}).join('');
   return `<h2>${kid()?'Meet your characters!':'The Cast'}</h2><p class="hint">${kid()?'Keep your team small: 1 hero, up to 2 sidekicks, 1 troublemaker and 1 wise wildcard.':'Cast guardrail: 1 protagonist, 1–2 allies, 1 antagonist, 1 mentor/wildcard. Constraints keep the story focused.'}</p>
-   <div class="row noprint">${adds}</div><div class="grid">${cards}</div>`;
+   <div class="row noprint">${adds}</div><div class="grid">${cards}</div>${kid()?'':arcTracker()}`;
+}
+function arcTracker(){
+  const hero=S.cast.find(c=>c.role==='hero');if(!hero)return '';
+  return `<div class="card"><h2>📈 Arc tracker${hero.name?`: ${esc(hero.name)}`:''}</h2><p class="hint">Mark where the protagonist stands on their lie → truth journey in each beat, and describe the change. See the chart in the Craft check.</p>
+   ${S.beats.map((b,i)=>`<div class="grid" style="align-items:end;margin-bottom:6px"><div><b>${i+1}. ${esc(beatLabel(b))}</b></div><div>${sel(`beats.${b.id}.lie`,'Stage',b.lie||LIE_STAGES[0],LIE_STAGES)}</div><div>${fld(`beats.${b.id}.arc`,'State / change in this beat',b.arc)}</div></div>`).join('')}
+   <button class="small ghost" data-act="craftview">📊 See the arc chart</button></div>`;
 }
 
 function stepSpine(){
   const hasEpi=S.beats.some(b=>b.key==='ever');
-  const cards=S.beats.map(b=>`<div class="card" id="b-${b.id}"><div class="row" style="justify-content:space-between"><h2>${EMO[b.key]} ${esc(beatLabel(b))}</h2>
-    <span class="row noprint">${b.key==='because'&&S.beats.filter(x=>x.key==='because').length>1?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}${b.key==='ever'?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}</span></div>
-    <p class="hint">${BEAT[b.key][M()]}</p>
+  const cards=S.beats.map(b=>{const p=pace(b);return `<div class="card" id="b-${b.id}"><div class="row" style="justify-content:space-between"><h2>${EMO[b.key]} ${esc(beatLabel(b))}</h2>
+    <span class="row noprint">${kid()?'':`<button class="small" data-act="openbeat" data-v="${b.id}" data-tab="plan">Open workbench →</button>`}${b.key==='because'?`<button class="ghost small" data-act="moveBeat" data-v="${b.id}" data-d="-1">↑</button><button class="ghost small" data-act="moveBeat" data-v="${b.id}" data-d="1">↓</button>`:''}${b.key==='because'&&S.beats.filter(x=>x.key==='because').length>1?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}${b.key==='ever'?`<button class="ghost small" data-act="delBeat" data-v="${b.id}">Remove</button>`:''}</span></div>
+    <p class="hint">${BEAT[b.key][M()]}${kid()?'':` · aim for ~${fmt(p.rec)} words`}</p>
     ${fld(`beats.${b.id}.note`,'',b.note,{area:1,ph:kid()?'Write your idea here…':'Outline this beat…'})}
-    ${kid()?`<div class="noprint" style="margin-top:6px"><button class="small" data-act="twist" data-v="${b.id}">🎲 Stuck? Give me a twist!</button> <span class="twistOut" data-t="${b.id}"></span></div>`:''}</div>`).join('');
-  return `<h2>${kid()?'The Story Path':'The Pixar Story Spine'}</h2><p class="hint">${kid()?'Follow the path from start to finish. Add more “Because of that” steps to make it exciting!':'Six core beats. Add as many escalations as the story needs.'}</p>${cards}
+    ${sketchStrip('beat',b.id)}
+    ${kid()?`<div class="noprint" style="margin-top:6px"><button class="small" data-act="twist" data-v="${b.id}">🎲 Stuck? Give me a twist!</button> <span class="twistOut" data-t="${b.id}"></span></div>`:''}</div>`}).join('');
+  return `<h2>${kid()?'The Story Path':'The Pixar Story Spine'}</h2><p class="hint">${kid()?'Follow the path from start to finish. Add more “Because of that” steps to make it exciting!':'Six core beats. Add as many escalations as the story needs. Open a beat’s workbench for stakes, scene sheet and clues.'}</p>${cards}
    <div class="row noprint"><button data-act="addBecause">+ Add another “Because of that…”</button><button data-act="addEpi" ${hasEpi?'disabled':''}>+ “And ever since then…”</button>${kid()?'':`<button class="ghost" data-act="twist" data-v="">🎲 Twist prompt</button><span class="twistOut" data-t=""></span>`}</div>`;
 }
 
 function beatOpts(sel0){return `<option value="">— beat —</option>`+S.beats.map(b=>`<option value="${b.id}" ${b.id===sel0?'selected':''}>${esc(beatLabel(b))}</option>`).join('')}
-function stepCrumbs(){
-  const rows=S.crumbs.map(c=>{const st=crumbState(c);
-   const msg={orphan:kid()?'⚠️ Planted but never used — pay it off!':'⚠ Orphaned: setup without payoff',noplant:'⚠ Payoff with no setup',order:'⚠ Payoff comes before the plant',ok:'✓ Planted and paid off',empty:''}[st];
-   return `<div class="card ${['orphan','noplant','order'].includes(st)?'orphan':''}"><div class="crumb">
+function crumbRow(c){const st=crumbState(c);
+  const msg={orphan:kid()?'⚠️ Planted but never used — pay it off!':'⚠ Orphaned: setup without payoff',noplant:'⚠ Payoff with no setup',order:'⚠ Payoff comes before the plant',ok:'✓ Planted and paid off',empty:''}[st];
+  const more=kid()?'':dd('k-'+c.id,'🔍 More detail',sel(`crumbs.${c.id}.type`,'Type',c.type||CRUMB_TYPES[0],CRUMB_TYPES)+fld(`crumbs.${c.id}.why`,'Why it matters (what does it reveal or set up?)',c.why,{area:1})+fld(`crumbs.${c.id}.how`,'How will it pay off? (reversal, callback, recognition…)',c.how,{area:1}),false);
+  return `<div class="card ${['orphan','noplant','order'].includes(st)?'orphan':''}"><div class="crumb">
     <div>${fld(`crumbs.${c.id}.text`,kid()?'The clue':'Detail / breadcrumb',c.text,{ph:kid()?'A cracked compass in Grandma’s drawer':'Hero hates water'})}</div>
     <div><label>${kid()?'Hide it in…':'Plant it in'}</label><select data-p="crumbs.${c.id}.plant">${beatOpts(c.plant)}</select></div>
     <div><label>${kid()?'Use it in…':'Pay it off in'}</label><select data-p="crumbs.${c.id}.payoff">${beatOpts(c.payoff)}</select></div>
     <button class="ghost small" data-act="delCrumb" data-v="${c.id}">✕</button></div>
-    <div class="${st==='ok'?'ok':'warn'}" data-msg="${c.id}">${msg}</div></div>`}).join('');
+    <div class="${st==='ok'?'ok':'warn'}">${msg}</div>${more}</div>`;
+}
+function stepCrumbs(){
   return `<h2>${kid()?'Secret Clues 🔎':'Breadcrumbs: Setup & Payoff'}</h2><p class="hint">${kid()?'Drop a little clue early, then make it matter later. Readers love that!':'Plant a detail early, pay it off later. Orphaned setups are flagged.'}</p>
-   ${rows||`<p class="hint">${kid()?'No clues yet. Add one!':'No breadcrumbs yet.'}</p>`}<button data-act="addCrumb">+ ${kid()?'Add a clue':'Add breadcrumb'}</button>`;
+   ${S.crumbs.map(crumbRow).join('')||`<p class="hint">${kid()?'No clues yet. Add one!':'No breadcrumbs yet.'}</p>`}<button data-act="addCrumb">+ ${kid()?'Add a clue':'Add breadcrumb'}</button>`;
 }
 
+function pillsFor(b){
+  const items=[];
+  S.crumbs.forEach(c=>{if(c.plant===b.id)items.push([c,'plant']);if(c.payoff===b.id)items.push([c,'payoff'])});
+  return items.map(([c,k])=>{const on=S.checks[`${b.id}:${c.id}:${k}`];
+    return `<span class="pill ${on?'checked':''}" data-act="pill" data-v="${b.id}:${c.id}:${k}">${on?'✓':'○'} ${k==='plant'?(kid()?'Hide':'Plant'):(kid()?'Use':'Pay off')}: ${esc(c.text||'(untitled)')}</span>`}).join('');
+}
+const wcText=b=>words(b.draft)+' words'+(kid()?'':' / ~'+fmt(pace(b).rec)+' recommended');
+function castReminders(){
+  return S.cast.filter(c=>c.name||c.trait||c.want).map(c=>`<div><b>${esc(c.name||'?')}</b> <span class="tag">${ROLES[c.role][M()]}</span><br><small>${esc([c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice].filter(Boolean).join(' · '))}</small></div>`).join('');
+}
 function stepDraft(){
-  const hero=S.cast.filter(c=>c.name||c.trait||c.want);
-  const castHtml=hero.map(c=>`<div><b>${esc(c.name||'?')}</b> <span class="tag">${ROLES[c.role][M()]}</span><br><small>${esc([c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice].filter(Boolean).join(' · '))}</small></div>`).join('');
-  const blocks=S.beats.map(b=>{
-    const items=[];
-    S.crumbs.forEach(c=>{if(c.plant===b.id)items.push([c,'plant']);if(c.payoff===b.id)items.push([c,'payoff'])});
-    const pills=items.map(([c,k])=>{const on=S.checks[`${b.id}:${c.id}:${k}`];
-      return `<span class="pill ${on?'checked':''}" data-act="pill" data-v="${b.id}:${c.id}:${k}">${on?'✓':'○'} ${k==='plant'?(kid()?'Hide':'Plant'):(kid()?'Use':'Pay off')}: ${esc(c.text||'(untitled)')}</span>`}).join('');
+  const castHtml=castReminders();
+  const blocks=S.beats.map(b=>{const pills=pillsFor(b);
     return `<div class="card" id="b-${b.id}"><h2>${EMO[b.key]} ${esc(beatLabel(b))}</h2><div class="split"><div>
       <p class="hint">${BEAT[b.key][M()]}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:''}
       ${pills?`<label>${kid()?'Clues to weave in':'Breadcrumbs for this beat'}</label>${pills}`:''}</div>
-      <div><textarea style="min-height:160px" data-p="beats.${b.id}.draft" placeholder="${kid()?'Write this part of your story…':'Draft this beat…'}">${esc(b.draft)}</textarea><div class="hint" data-wc="${b.id}">${words(b.draft)} words</div></div></div></div>`}).join('');
+      <div><textarea style="min-height:160px" data-p="beats.${b.id}.draft" placeholder="${kid()?'Write this part of your story…':'Draft this beat…'}">${esc(b.draft)}</textarea><div class="hint" data-wc="${b.id}">${wcText(b)}</div></div></div></div>`}).join('');
   return `<h2>${kid()?'Time to write! ✏️':'Draft View'}</h2>${castHtml?`<div class="card"><label>${kid()?'Your team':'Cast reminders'}</label><div class="grid">${castHtml}</div></div>`:''}${blocks}`;
 }
 
 function stepReview(){
   const used=S.cast.filter(c=>c.name.trim()).length;
   const paid=S.crumbs.filter(c=>crumbState(c)==='ok').length;
-  const tgt=parseInt(S.spark.target)||0;
+  const tgt=targetWords();
   return `<h2>${kid()?'Your story is ready! 🎉':'Review & Export'}</h2>
-   <div class="card stats"><div class="stat"><b id="sw">${totalWords()}</b>words${tgt?` / ${tgt}`:''}</div><div class="stat"><b>${used}</b>characters</div><div class="stat"><b>${paid}/${S.crumbs.length}</b>breadcrumbs paid off</div></div>
-   <div class="card noprint row"><button class="primary" data-act="exportMd">⬇ Export .md (copy)</button><button data-act="saveJson">Backup .json</button></div>
+   <div class="card stats"><div class="stat"><b>${fmt(totalWords())}</b>words${kid()?'':` / ${fmt(tgt)}`}</div><div class="stat"><b>${used}</b>characters</div><div class="stat"><b>${paid}/${S.crumbs.length}</b>breadcrumbs paid off</div>${kid()?'':`<div class="stat"><b>${GAPS.length}</b>open gaps</div>`}</div>
+   ${kid()?'':wordPlan()}
+   <div class="card noprint row"><button class="primary" data-act="exportMd">⬇ Export .md</button><button data-act="exportTxt">Manuscript .txt</button><button data-act="exportHtml">Book .html</button><button data-act="saveJson">Backup .json</button>${kid()?'':`<button data-act="editor">🧐 Editor’s review</button><button data-act="craftview">📊 Craft check</button><button class="ghost" data-act="gapsview">⚠ See gaps</button>`}</div>
    <div class="preview">${esc(storyText())}</div>`;
 }
+
+/* ---------- adult: beat workbench ---------- */
+function beatView(){
+  const b=beatById(S.beatId)||S.beats[0];S.beatId=b.id;
+  const i=beatIdx(b.id),tab=S.ui.tab||'plan',P=`beats.${b.id}.`,pc=pace(b);
+  const tabs=[['plan','🧭 Plan'],['scene','🎬 Scene sheet'],['draft','✍️ Draft'],['clues','🔑 Clues']];
+  let body='';
+  if(tab==='plan'){
+    body=`<p class="hint">${esc(BEAT[b.key].adult)}</p><label>Questions to answer in this beat</label><ul>${BEAT_Q[b.key].map(q=>`<li>${esc(q)}</li>`).join('')}</ul>
+    ${fld(P+'note','Beat summary (what happens)',b.note,{area:1,req:1,ph:'Outline this beat…'})}
+    ${fld(P+'stakes','What is at stake in this beat?',b.stakes,{area:1})}
+    <div class="grid"><div>${fld(P+'emoStart','Protagonist’s emotional state at the start',b.emoStart)}</div><div>${fld(P+'emoEnd','…and at the end',b.emoEnd)}</div></div>
+    <div class="grid"><div>${sel(P+'lie','Arc: where is the protagonist on lie → truth?',b.lie||LIE_STAGES[0],LIE_STAGES)}</div><div>${fld(P+'arc','Arc state in this beat',b.arc,{ph:i>0&&S.beats[i-1].arc?'Previous: '+S.beats[i-1].arc:''})}</div></div>
+    <label>Scene sketch</label>${sketchStrip('beat',b.id)}`;
+  }else if(tab==='scene'){
+    const names=S.cast.filter(c=>c.name.trim()).map(c=>`<option value="${esc(c.name)}">`).join('');
+    body=`<datalist id="povl">${names}</datalist><p class="hint">A scene sheet keeps each beat dramatic: someone wants something, something stops them, and something changes.</p>
+    <div class="grid"><div>${fld(P+'pov','POV character',b.pov,{list:'povl'})}</div><div>${fld(P+'setting','Setting',b.setting)}</div></div>
+    ${fld(P+'goal','Scene goal: what does the POV character want here?',b.goal,{area:1})}
+    ${fld(P+'conflict','Conflict: what stands in the way?',b.conflict,{area:1})}
+    ${sel(P+'outcome','Did they get it?',b.outcome||OUTCOMES[0],OUTCOMES)}
+    ${fld(P+'hook','Closing hook: what pulls the reader into the next beat?',b.hook,{area:1})}`;
+  }else if(tab==='draft'){
+    const ca=castReminders(),pl=pillsFor(b);
+    body=`<div class="split"><div><p class="hint">${esc(BEAT[b.key].adult)}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:'<p class="warn">No outline yet. Add a beat summary in Plan first.</p>'}${b.goal||b.conflict?`<p class="hint"><b>Goal:</b> ${esc(b.goal||'?')}<br><b>Conflict:</b> ${esc(b.conflict||'?')}</p>`:''}${pl?`<label>Breadcrumbs to weave in</label>${pl}`:''}${ca?`<label>Cast</label>${ca}`:''}</div>
+    <div><textarea style="min-height:340px" data-p="${P}draft" placeholder="Draft this beat…">${esc(b.draft)}</textarea><div class="row noprint" style="margin-top:4px"><span class="hint" data-wc="${b.id}">${wcText(b)}</span><button class="small" data-act="focus" style="margin-left:auto">🎯 Focus mode</button></div>${flyout(b)}${sketchStrip('beat',b.id)}</div></div>`;
+  }else{
+    const here=S.crumbs.filter(c=>c.plant===b.id||c.payoff===b.id);
+    const open=S.crumbs.filter(c=>c.plant&&!c.payoff&&beatIdx(c.plant)<i);
+    body=`<p class="hint">Setups planted and payoffs landed in this beat. Tick them off in the Draft tab as you weave them in.</p>${here.map(crumbRow).join('')||'<p class="hint">Nothing planted or paid off here yet.</p>'}
+    ${open.length?`<label>Earlier setups still waiting for a payoff</label>${open.map(c=>`<div class="row" style="margin:4px 0"><span>🔑 ${esc(c.text||'untitled')}</span><button class="small" data-act="payhere" data-v="${c.id}">Pay off here</button></div>`).join('')}`:''}
+    <div style="margin-top:10px"><button data-act="plantHere">+ Plant a new clue here</button></div>`;
+  }
+  const my=GAPS.map((g,gi)=>[g,gi]).filter(([g])=>g.go.beat===b.id);
+  return `<div class="row" style="justify-content:space-between"><h2>${EMO[b.key]} ${i+1}. ${esc(beatLabel(b))}</h2><div class="row"><button class="small" data-act="beatnav" data-v="-1" ${i===0?'disabled':''}>← Prev</button><button class="small" data-act="beatnav" data-v="1" ${i===S.beats.length-1?'disabled':''}>Next →</button><button class="small ghost" data-act="map">🗺 Map</button></div></div>
+   <div class="hint">Recommended ~${fmt(pc.rec)} words (healthy ${fmt(pc.lo)}–${fmt(pc.hi)}) · written <b data-wcn="${b.id}">${fmt(pc.w)}</b> · ${stateIcon(pc.state)}</div><div class="prog"><i style="width:${Math.min(100,pc.w/pc.rec*100)}%"></i></div>
+   <div class="tabs">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>
+   <div class="card">${body}</div>
+   ${my.length?`<div class="card"><h2>Still needed in this beat</h2>${my.map(([g,gi])=>gapRow(g,gi,false)).join('')}</div>`:''}`;
+}
+
+/* ---------- adult: gaps ---------- */
+function gapsView(){
+  const grp=sev=>{const l=GAPS.map((g,i)=>[g,i]).filter(([g])=>g.sev===sev);return l.length?`<h2>${{high:'🔴 Must fix',med:'🟠 Should fix',low:'⚪ Polish'}[sev]} (${l.length})</h2><div class="card">${l.map(([g,i])=>gapRow(g,i,false)).join('')}</div>`:''};
+  return `<div class="row" style="justify-content:space-between"><h2>⚠ Gaps to fill (${GAPS.length})</h2><div class="row"><button class="small ghost" data-act="map">🗺 Map</button><button class="small primary" data-act="editor">🧐 Editor’s review</button></div></div>
+   <p class="hint">Found automatically from what you have written so far. “Fix” jumps to the field. “Ideas” asks Claude for three options to fill the gap${AI?'':' (opens a ready-made prompt to paste into Claude when this page is used outside Claude)'}.</p>
+   ${GAPS.length?grp('high')+grp('med')+grp('low'):'<div class="card ok">No gaps found. Ask the editor for a review.</div>'}`;
+}
+
+/* ---------- adult: editor's review ---------- */
+function editorPrompt(kind,tone,focus){
+  const K=REVIEW_KINDS[kind],tg=targetWords();
+  const beats=S.beats.map(b=>{const p=pace(b);return `- ${beatLabel(b)}: ${p.w} written / ~${p.rec} recommended`}).join('\n');
+  const gl=gaps().map(g=>`- [${g.sev}] ${g.text}`).join('\n')||'- none';
+  return `You are ${TONES[tone]||TONES.candid}, giving an editor's review of a story in progress.
+Review type: ${K[0]}. ${K[1]}
+Be specific: refer to beats by name and quote the author's own words where useful. Do not rewrite the story. Separate real problems from matters of taste. Where material is missing, say exactly what the author should write next. Judge the story against its own premise, genre and scope.
+Respond in Markdown with these sections: ## Verdict (3–4 sentences), ## What's working, ## Biggest issues (ranked, most important first), ## ${kind==='plant'?'Breadcrumb-by-breadcrumb notes':kind==='char'?'Character-by-character notes':kind==='line'?'Line-level notes (with examples from the text)':'Beat-by-beat notes'}, ## Questions for the author (numbered), ## Next three actions.
+${focus&&focus.trim()?`The author especially wants feedback on: ${focus.trim()}\n`:''}
+--- METRICS ---
+Scope: ${S.spark.scope}; working target ~${fmt(tg)} words; drafted ${fmt(totalWords())} words.
+${beats}
+
+--- AUTOMATIC GAP CHECK (from the app) ---
+${gl}
+
+--- CRAFT ANALYSIS (automatic) ---
+${craftSummary()}
+
+--- STORY MATERIAL ---
+${toMarkdown({ai:true})}`;
+}
+async function runReview(){
+  if(!AI){toast('Claude is not available here. Use Copy prompt.');return}
+  if(RUN)return;
+  const kind=S.ui.rkind,tone=S.ui.rtone,prompt=editorPrompt(kind,tone,S.ui.rfocus);
+  RUN=true;render();
+  try{
+    const r=await AI(prompt,{modelTier:'complex',cache:false,onText:({text})=>{const el=document.getElementById('live');if(el)el.innerHTML=mdLite(text)}});
+    S.reviews.unshift({id:uid(),ts:Date.now(),kind,tone,text:r.text,include:true});save();
+  }catch(e){toast(e&&e.code==='not_granted'?'Permission to use Claude was not granted':'Review failed: '+(e&&e.message||'error'))}
+  RUN=false;render();
+}
+function editorView(){
+  const kinds=Object.entries(REVIEW_KINDS).map(([k,v])=>`<option value="${k}" ${k===S.ui.rkind?'selected':''}>${v[0]}</option>`).join('');
+  const tones=Object.keys(TONES).map(k=>`<option value="${k}" ${k===S.ui.rtone?'selected':''}>${{gentle:'Gentle mentor',candid:'Candid editor',blunt:'Tough love'}[k]}</option>`).join('');
+  const hist=S.reviews.map(r=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${esc(REVIEW_KINDS[r.kind]?REVIEW_KINDS[r.kind][0]:r.kind)} · ${esc(r.tone)} · ${new Date(r.ts).toLocaleString()}</span>
+    <span class="row"><label style="margin:0"><input type="checkbox" style="width:auto" data-act="togInc" data-v="${r.id}" ${r.include?'checked':''}> include in .md</label><button class="small" data-act="copyReview" data-v="${r.id}">Copy</button><button class="small ghost" data-act="delReview" data-v="${r.id}">Delete</button></span></div><div class="rv">${mdLite(r.text)}</div></div>`).join('');
+  return `<div class="row" style="justify-content:space-between"><h2>🧐 Editor’s review</h2><button class="small ghost" data-act="map">🗺 Map</button></div>
+   <p class="hint">Claude reads your whole plan and draft (premise, cast, spine, breadcrumbs, word counts and the gap list) and writes a structured editor’s letter. ${AI?'':'<b>Claude is only available when this page is opened inside Claude; elsewhere use “Copy prompt” and paste it into any Claude chat.</b>'}</p>
+   <div class="card"><div class="grid"><div><label>Type of review</label><select data-p="ui.rkind">${kinds}</select></div><div><label>Editor’s manner</label><select data-p="ui.rtone">${tones}</select></div></div>
+   ${fld('ui.rfocus','Anything in particular you want the editor to look at? (optional)',S.ui.rfocus,{ph:'e.g. Is the midpoint strong enough? Does the ending feel earned?'})}
+   <div class="row" style="margin-top:12px"><button class="primary" data-act="runReview" ${AI&&!RUN?'':'disabled'}>${RUN?'Reading your story…':'🧐 Ask Claude for an editor’s review'}</button><button data-act="copyPrompt">Copy prompt</button></div>
+   ${RUN?'<div class="card rv" id="live"><p class="hint">Reading your story…</p></div>':''}</div>${hist||(RUN?'':'<p class="hint">No reviews yet.</p>')}`;
+}
+
 function storyText(){
   const s=S.spark;let o=`${s.title||'Untitled story'}\n${s.genre} · ${s.scope}\n\n`;
   S.beats.forEach(b=>{if(b.draft.trim())o+=b.draft.trim()+'\n\n'});
@@ -335,39 +850,251 @@ function storyText(){
   return o.trim();
 }
 
+/* ---------- toolbar, goal, themes ---------- */
+const today=()=>new Date().toLocaleDateString('en-CA');
+const goal=()=>parseInt(S.ui.goal)||(kid()?100:300);
+function streak(){let n=0;const d=new Date();if(!(S.log[d.toLocaleDateString('en-CA')]>0))d.setDate(d.getDate()-1);while(S.log[d.toLocaleDateString('en-CA')]>0){n++;d.setDate(d.getDate()-1)}return n}
+function goalText(){const n=S.log[today()]||0,st=streak();return `✍️ Today ${fmt(n)} / ${fmt(goal())} words`+(st>1?` · 🔥 ${st}-day streak`:'')}
+const THEMES=['light','dark','sepia'],THEME_ICON={light:'☀️',dark:'🌙',sepia:'📜'};
+function toolbar(){
+  const v=S.view||'map',b=(act,ic,lb,on,x)=>`<button class="navb ${on?'on':''}" data-act="${act}">${ic} ${lb}${x||''}</button>`;
+  let h=b('map','🗺','Map',v==='map')+b('write','✍️','Write',v==='beat'||v==='wizard')+b('codexview','📖',kid()?'World Book':'World',v==='codex')+b('ideasview','💡','Ideas',v==='ideas')+b('sketchview','🎨','Sketchbook',v==='sketchbook');
+  if(!kid())h+=b('gapsview','⚠','Gaps',v==='gaps',GAPS.length?`<span class="bdg">${GAPS.length}</span>`:'')+b('craftview','📊','Craft',v==='craft')+b('editor','🧐','Editor',v==='editor');
+  return h+`<span class="hint goal" data-goal>${goalText()}</span>`;
+}
+const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,700)+'px'};
+function nextNode(){const n=mapNodes();return n.find(x=>x.st!=='done')||n[n.length-1]}
+function goNode(n,forceDraft){
+  if(n.beat){const b=beatById(n.beat);
+    if(kid()){S.view='wizard';S.step=(forceDraft||b.note.trim())?4:2;pendingBeat=n.beat}
+    else{S.view='beat';S.beatId=n.beat;S.ui.tab=(forceDraft||b.note.trim())?'draft':'plan'}}
+  else{S.view='wizard';S.step=n.step}
+}
+function stepBeat(d){const i=Math.max(0,Math.min(S.beats.length-1,beatIdx(S.beatId)+d));S.beatId=S.beats[i].id;if(S.ui.focus)pendingFocus=`beats.${S.beatId}.draft`}
+function helpBox(){
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="card" style="width:min(640px,100%);margin:20px 0"><h2>❓ How it works</h2>
+  <ul><li><b>Map</b> is home. Click a stop to work on it; the path turns green as you cover each one. <b>Continue</b> jumps to what is next.</li>
+  <li><b>Write</b> opens the next beat to draft. Names from your cast and World ${kid()?'Book':'codex'} pop up as reminders.</li>
+  <li><b>Ideas</b> is a sticky-note pile. <b>Sketchbook</b> holds maps and drawings you attach to characters, beats and places.</li>
+  ${kid()?'':'<li><b>Gaps</b> lists what is missing, <b>Craft</b> checks arc, pacing, repeated words and dialogue, and <b>Editor</b> asks Claude for a review.</li>'}
+  <li>Everything saves automatically on this device. <b>Menu → Backup</b> makes a file you can keep.</li></ul>
+  <h2>⌨️ Shortcuts</h2><ul><li><b>Ctrl/Cmd + S</b> save now</li><li><b>Esc</b> close a window or leave focus mode</li>${kid()?'':'<li><b>Alt + ← / →</b> previous / next beat</li>'}</ul>
+  <div class="row"><button class="primary" data-x="close">Got it</button></div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d||(e.target.dataset&&e.target.dataset.x==='close'))d.remove()});
+  document.body.appendChild(d);
+}
+function loadSample(mode){
+  const t=blank(mode);t.started=true;t.view='map';
+  const mk=(role,o)=>Object.assign({id:uid(),role,name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''},o);
+  Object.assign(t.spark,{title:'The Clockwork Fox',genre:'Mystery',scope:'Short story',target:'3000',premise:'When her dog vanishes, a young inventor follows a clockwork fox into the city museum and must outwit its curator before the neighbourhood workshops are taken.',theme:'Asking for help is a strength.',stakes:'Maya loses her dog and the neighbourhood workshops.',setting:'A rain-soaked machine city, present day.',pov:'Close third on Maya',tense:'Past'});
+  Object.assign(t.cast[0],{name:'Maya',trait:'Curious inventor',flaw:'Too impatient',want:'To find her missing dog',need:'To accept help from others',voice:'Quick, dry humour',lie:'I must do everything alone',truth:'Friends make us stronger',arcType:'Positive change',arcStart:'A lone tinkerer who trusts only her own hands',arcTrigger:'Her solo plan fails at the museum gate'});
+  t.cast.push(mk('ally',{name:'Bramble',trait:'Grumpy talking pigeon',flaw:'Afraid of thunder',want:'Shiny bottle caps'}),mk('foe',{name:'The Curator',trait:'Collects rare machines',want:'Every working machine in the city',need:'To be admired'}));
+  const B=t.beats;
+  B[0].note='Maya lives above her uncle’s bicycle repair shop, tinkering alone.';B[0].draft='Once upon a time, Maya lived above her uncle’s bicycle repair shop, where the rain drummed on the tin roof and every shelf hummed with half-finished machines. She liked it that way. Machines never argued. In the drawer of her workbench lay a cracked brass key she had never been able to explain.';
+  B[1].note='Every day she fixes things for the street and refuses help.';B[1].draft='Every day Maya fixed the neighbourhood’s broken things, and every day she turned down offers of help. “I’ve got it,” she would say, even when she did not.';
+  B[2].note='A clockwork fox steals her dog’s collar and her dog vanishes.';
+  B[3].note='She follows the fox to the museum and her solo plan fails at the gate.';
+  B[4].note='Dark night: thunder, Bramble panics, and Maya must admit she needs him.';
+  B[5].note='Together they open the workshop with the brass key and free the machines.';
+  t.crumbs=[{id:uid(),text:'Cracked brass key',plant:B[0].id,payoff:B[5].id,type:'Object',why:'It opens the museum workshop.',how:''},{id:uid(),text:'Bramble is afraid of thunder',plant:B[1].id,payoff:B[4].id,type:'Character trait / fear',why:'',how:''},{id:uid(),text:'Maya never asks for help',plant:B[1].id,payoff:'',type:'',why:'',how:''}];
+  t.codex=[{id:uid(),type:'place',name:'The Clockwork Museum',notes:'A grand hall of silent machines. The Curator’s workshop hides behind the clock tower.',tags:'museum, setting'}];
+  t.ideas=[{id:uid(),text:'What if the fox can talk, but only in clock chimes?',c:0,done:false}];
+  return ensure(t);
+}
+
+function focusView(){
+  const b=beatById(S.beatId)||S.beats[0];S.beatId=b.id;const fl=flyout(b);
+  return `<div class="focusw"><div class="row" style="justify-content:space-between"><b>${EMO[b.key]} ${esc(beatLabel(b))}</b><div class="row"><button class="small ghost" data-act="beatnav" data-v="-1">←</button><button class="small ghost" data-act="beatnav" data-v="1">→</button><button class="small" data-act="focus">Exit focus</button></div></div>
+   <textarea class="ftext" data-p="beats.${b.id}.draft" placeholder="Just write…">${esc(b.draft)}</textarea>
+   <div class="hint"><span data-wc="${b.id}">${wcText(b)}</span> · <span data-goal>${goalText()}</span></div>${fl}</div>`;
+}
+
+/* ---------- world codex, idea pile, flyout ---------- */
+const CODEX=[['place','📍','Location'],['group','🏛️','Faction / group'],['lore','📜','Lore / history'],['object','🗝️','Object / artifact'],['creature','🐉','Creature'],['magic','✨','Magic / technology'],['event','⏳','Event'],['other','📌','Other']];
+const cx=t=>CODEX.find(c=>c[0]===t)||CODEX[7];
+function mentions(b){
+  const txt=[b.draft,b.note,b.goal,b.conflict].join(' ').toLowerCase(),out=[];
+  const test=n=>n&&n.length>2&&new RegExp('\\b'+reEsc(n.toLowerCase())+'\\b').test(txt);
+  S.cast.forEach(c=>{const f=c.name.trim();if(test(f)||test(f.split(/\s+/)[0]))out.push({id:c.id,name:f,tag:ROLES[c.role][M()],info:[c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice,c.speech].filter(Boolean).join(' · ')||'No details yet.'})});
+  S.codex.forEach(e=>{if(test(e.name.trim()))out.push({id:e.id,name:e.name.trim(),tag:cx(e.type)[1]+' '+cx(e.type)[2],info:e.notes.trim()||'No notes yet.'})});
+  return out;
+}
+function flyout(b){
+  const m=mentions(b);if(!m.length)return '';
+  const cur=m.find(x=>x.id===S.ui.fly);
+  return `<div class="noprint"><label>${kid()?'Mentioned here (tap for a reminder)':'Mentioned in this beat (codex flyout)'}</label>${m.map(x=>`<span class="pill ${cur&&cur.id===x.id?'checked':''}" data-act="fly" data-v="${x.id}">${esc(x.name)}</span>`).join('')}${cur?`<div class="fly"><b>${esc(cur.name)}</b> <span class="tag">${esc(cur.tag)}</span><br>${esc(cur.info)}</div>`:''}</div>`;
+}
+function codexView(){
+  const q=(S.ui.q||'').toLowerCase(),ct=S.ui.ct||'all';
+  const list=S.codex.filter(e=>(ct==='all'||e.type===ct)&&(!q||(e.name+' '+e.notes+' '+e.tags).toLowerCase().includes(q)));
+  const cards=list.map(e=>{const P=`codex.${e.id}.`;return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${cx(e.type)[1]} ${cx(e.type)[2]}</span><button class="ghost small" data-act="delcodex" data-v="${e.id}">Remove</button></div>
+    ${fld(P+'name','Name',e.name)}${fld(P+'notes',kid()?'What is it like?':'Description, rules, history',e.notes,{area:1})}${fld(P+'tags','Tags (comma separated)',e.tags)}
+    <label>${kid()?'Draw it!':'Maps & sketches'}</label>${sketchStrip('codex',e.id)}</div>`}).join('');
+  return `<h2>📖 ${kid()?'World Book':'World codex'}</h2><p class="hint">${kid()?'Everything about your story world: places, creatures, magic and more. Write the name in your story and it pops up as a reminder!':'Your story bible: locations, factions, lore, objects and rules. Names mentioned in a beat appear as a flyout while you draft.'}</p>
+   <div class="row noprint">${CODEX.map(c=>`<button class="small" data-act="addcodex" data-v="${c[0]}">+ ${c[1]} ${c[2]}</button>`).join('')}</div>
+   <div class="grid noprint" style="margin-top:8px"><div><label>Search</label><input data-p="ui.q" value="${esc(S.ui.q||'')}" placeholder="name, note or tag"></div><div><label>Type</label><select data-p="ui.ct"><option value="all">All</option>${CODEX.map(c=>`<option value="${c[0]}" ${ct===c[0]?'selected':''}>${c[1]} ${c[2]}</option>`).join('')}</select></div></div>
+   <div class="grid">${cards||'<p class="hint">Nothing here yet. Add a location to start.</p>'}</div>`;
+}
+const NOTE_COLORS=['#fff3a3','#ffd6e0','#c9f0d4','#cfe3ff','#e6d4ff'];
+function ideasView(){
+  const notes=S.ideas.map(n=>`<div class="note" style="background:${NOTE_COLORS[n.c%5]};${n.done?'opacity:.55':''}"><textarea data-p="ideas.${n.id}.text" style="min-height:70px">${esc(n.text)}</textarea>
+   <div class="row" style="margin-top:6px"><select data-act="sendidea" data-v="${n.id}" style="width:auto;flex:1;font-size:.8em"><option value="">${n.done?'✓ sent':'Send to beat…'}</option>${S.beats.map(b=>`<option value="${b.id}">${esc(beatLabel(b))}</option>`).join('')}</select><button class="small ghost" data-act="cycleidea" data-v="${n.id}">🎨</button><button class="small ghost" data-act="delidea" data-v="${n.id}">✕</button></div></div>`).join('');
+  return `<h2>💡 ${kid()?'Idea Pile':'Idea pile (brain dump)'}</h2><p class="hint">${kid()?'Write every idea on a sticky note, even silly ones! Later, send the best ones to a story step.':'Dump ideas without structure. When one is ready, send it to a beat’s notes.'}</p>
+   <div class="card noprint"><textarea id="newidea" placeholder="${kid()?'What if the pigeon can talk…':'A scene, a line, a twist…'}" style="min-height:70px"></textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="addidea">+ Add note</button></div></div>
+   <div class="gal">${notes||'<p class="hint">No notes yet.</p>'}</div>`;
+}
+
+/* ---------- sketches ---------- */
+const SWATCH=['#222222','#e03131','#f08c00','#2f9e44','#1971c2','#7048e8','#d6336c','#8d6e63','#ffffff'];
+const STAMPS=['🏰','🌲','⛰️','🏠','🌊','⭐','🐉','🧭','❌','🦸','🐦','🔑'];
+const BGS={white:'#ffffff',parchment:'#f1e4c3',night:'#1d2230',grid:'#ffffff'};
+const SK_KINDS={map:'Map',character:'Character',scene:'Scene',free:'Sketch',photo:'Image'};
+const kindFor=(k,id)=>k==='cast'?'character':k==='beat'?'scene':k==='story'?'map':k==='codex'?((S.codex.find(e=>e.id===id)||{}).type==='place'?'map':'free'):'free';
+function sketchStrip(k,id){
+  const l=S.sketches.filter(x=>x.link.k===k&&x.link.id===id);
+  return `<div class="strip noprint">${l.map(x=>`<img class="thumb" src="${x.data}" title="${esc(x.title)}" data-act="editsketch" data-v="${x.id}">`).join('')}<button class="small" data-act="newsketch" data-k="${k}" data-id="${id}">${kid()?'🎨 Draw it!':'✏️ Sketch'}</button><button class="small ghost" data-act="upload" data-k="${k}" data-id="${id}">🖼 Image</button></div>`;
+}
+function linkName(x){const l=x.link;
+  if(l.k==='cast'){const c=S.cast.find(c=>c.id===l.id);return '🦸 '+(c&&c.name||'Character')}
+  if(l.k==='beat'){const b=beatById(l.id);return '📖 '+(b?beatLabel(b):'Beat')}
+  if(l.k==='codex'){const e=S.codex.find(e=>e.id===l.id);return '📍 '+(e&&e.name||'World entry')}
+  if(l.k==='story')return '🌍 Story world';return 'Free sketch';
+}
+function sketchView(){
+  const cards=S.sketches.map(x=>`<div class="card"><img src="${x.data}" data-act="editsketch" data-v="${x.id}">${fld(`sketches.${x.id}.title`,'Title',x.title)}<div class="hint">${esc(SK_KINDS[x.kind]||'Sketch')} · ${esc(linkName(x))}${S.coverId===x.id?' · ⭐ cover':''}</div>
+    <div class="row" style="margin-top:6px"><button class="small" data-act="editsketch" data-v="${x.id}">Edit</button><button class="small ghost" data-act="cover" data-v="${x.id}">${S.coverId===x.id?'Remove cover':'Set as cover'}</button><button class="small ghost" data-act="savepng" data-v="${x.id}">Save PNG</button><button class="small ghost" data-act="delsketch" data-v="${x.id}">✕</button></div></div>`).join('');
+  return `<h2>🎨 Sketchbook</h2><p class="hint">${kid()?'Draw your hero, your world map, or a favourite scene! Pictures stay with your story.':'Maps, character sketches and scene thumbnails. Attach them from the cast, codex or a beat, or start one here. Stored in the story backup.'}</p>
+   <div class="row noprint"><button class="primary" data-act="newsketch" data-k="free" data-id="" data-kind="map">🗺 New map</button><button data-act="newsketch" data-k="free" data-id="" data-kind="character">🦸 Character</button><button data-act="newsketch" data-k="free" data-id="" data-kind="scene">🎬 Scene</button><button data-act="newsketch" data-k="free" data-id="" data-kind="free">✏️ Free sketch</button><button class="ghost" data-act="upload" data-k="free" data-id="">🖼 Upload image</button></div>
+   <div class="gal" style="margin-top:12px">${cards||'<p class="hint">No sketches yet.</p>'}</div>`;
+}
+function openSketch(o){
+  const ex=o.id?S.sketches.find(x=>x.id===o.id):null;
+  const kind=ex?ex.kind:(o.kind||'free');
+  let bgk=ex||o.img?'white':(kind==='map'?'parchment':'white'),tool='pen',color=SWATCH[0],size=4,stamp=STAMPS[0],drawing=false,last=null,touched=!!(ex||o.img);
+  const stack=[];
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="card sk"><div class="row"><input class="skt" placeholder="Title" style="flex:2"><select class="skbg" style="flex:1"><option value="white">White paper</option><option value="parchment">Parchment</option><option value="grid">Grid</option><option value="night">Night</option></select></div>
+   <div class="row" style="margin:8px 0">${SWATCH.map((c,i)=>`<button class="sw ${i===0?'on':''}" data-x="col" data-v="${c}" style="background:${c}"></button>`).join('')}<label style="margin:0 0 0 8px">Size</label><input type="range" class="sksz" min="1" max="24" value="4" style="width:110px;padding:0"></div>
+   <div class="row" style="margin-bottom:8px"><button class="small tl on" data-x="tool" data-v="pen">✏️ Pen</button><button class="small tl" data-x="tool" data-v="eraser">🧽 Eraser</button>${STAMPS.map(e=>`<button class="small stamp" data-x="stamp" data-v="${e}">${e}</button>`).join('')}</div>
+   <canvas width="800" height="500"></canvas>
+   <div class="row" style="margin-top:8px"><button class="primary" data-x="save">Save sketch</button><button data-x="undo">↶ Undo</button><button class="ghost" data-x="clear">Clear</button><button class="ghost" data-x="close">Cancel</button></div></div>`;
+  const cv=d.querySelector('canvas'),c=cv.getContext('2d');
+  d.querySelector('.skt').value=ex?ex.title:(o.title||(SK_KINDS[kind]||'Sketch'));
+  const bgSel=d.querySelector('.skbg');bgSel.value=bgk;bgSel.disabled=touched;
+  const paintBg=k=>{c.fillStyle=BGS[k];c.fillRect(0,0,800,500);if(k==='grid'){c.strokeStyle='#d0d7e2';c.lineWidth=1;for(let x=0;x<=800;x+=25){c.beginPath();c.moveTo(x,0);c.lineTo(x,500);c.stroke()}for(let y=0;y<=500;y+=25){c.beginPath();c.moveTo(0,y);c.lineTo(800,y);c.stroke()}}};
+  const src=ex?ex.data:o.img;
+  if(src){paintBg('white');const im=new Image();im.onload=()=>{const r=Math.min(800/im.width,500/im.height);c.drawImage(im,(800-im.width*r)/2,(500-im.height*r)/2,im.width*r,im.height*r)};im.src=src}else paintBg(bgk);
+  const snap=()=>{stack.push(c.getImageData(0,0,800,500));if(stack.length>25)stack.shift();touched=true;bgSel.disabled=true};
+  const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*500/r.height]};
+  const seg=(a,b)=>{c.strokeStyle=tool==='eraser'?BGS[bgk==='night'?'night':'white']:color;c.lineWidth=tool==='eraser'?size*3:size;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);snap();const p=pos(e);
+    if(tool==='stamp'){c.font=`${size*6+28}px serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(stamp,p[0],p[1]);return}
+    drawing=true;last=p;seg(p,[p[0]+.01,p[1]])});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);seg(last,p);last=p});
+  const up=()=>{drawing=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  bgSel.addEventListener('change',()=>{if(!touched){bgk=bgSel.value;paintBg(bgk)}});
+  d.querySelector('.sksz').addEventListener('input',e=>{size=+e.target.value});
+  d.addEventListener('click',e=>{const t=e.target.closest('[data-x]');if(!t){if(e.target===d)d.remove();return}
+    const x=t.dataset.x,v=t.dataset.v;
+    if(x==='col'){color=v;if(tool!=='stamp')tool=tool==='eraser'?'eraser':'pen';d.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b===t))}
+    if(x==='tool'){tool=v;d.querySelectorAll('.tl,.stamp').forEach(b=>b.classList.toggle('on',b===t))}
+    if(x==='stamp'){tool='stamp';stamp=v;d.querySelectorAll('.tl,.stamp').forEach(b=>b.classList.toggle('on',b===t))}
+    if(x==='undo'&&stack.length)c.putImageData(stack.pop(),0,0);
+    if(x==='clear'){snap();paintBg(touched&&bgSel.disabled&&!ex&&!o.img?bgk:'white')}
+    if(x==='close')d.remove();
+    if(x==='save'){let data=cv.toDataURL('image/png');if(data.length>1100000)data=cv.toDataURL('image/jpeg',.75);
+      const title=d.querySelector('.skt').value.trim()||SK_KINDS[kind]||'Sketch';
+      if(ex){ex.data=data;ex.title=title}else S.sketches.push({id:uid(),title,kind,link:o.link||{k:'free',id:''},data,t:Date.now()});
+      d.remove();save();render();toast('Sketch saved')}});
+  document.body.appendChild(d);
+}
+function dataBlob(u){const [h,b]=u.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/png',bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m})}
+function scaleImage(file,cb){
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),cvs=document.createElement('canvas');cvs.width=im.width*k;cvs.height=im.height*k;cvs.getContext('2d').drawImage(im,0,0,cvs.width,cvs.height);cb(cvs.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file);
+}
+
+/* ---------- library ---------- */
+function libraryView(){
+  writeStory();const ix=readIdx();
+  return `<h2>📚 Library</h2><p class="hint">Every story keeps its own cast, world, sketches and drafts, saved privately on this device. Use Backup .json to move a story elsewhere.</p>
+   <div class="row noprint"><button class="primary" data-act="new">+ New story</button><button data-act="load">Load a backup…</button></div>
+   <div class="grid" style="margin-top:10px">${ix.map(x=>`<div class="card" ${x.id===S.id?'style="border-color:var(--accent)"':''}><b>${esc(x.title||'Untitled story')}</b><div class="hint">${x.mode==='kids'?'🧒 Story Quest':'✒️ Story Architect'} · ${fmt(x.words)} words · ${new Date(x.t).toLocaleDateString()}</div>
+    <div class="row"><button class="small" data-act="openstory" data-v="${x.id}" ${x.id===S.id?'disabled':''}>${x.id===S.id?'Open now':'Open'}</button><button class="small ghost" data-act="dupstory" data-v="${x.id}">Duplicate</button><button class="small ghost" data-act="delstory" data-v="${x.id}">${delArm===x.id?'Really delete?':'Delete'}</button></div></div>`).join('')}</div>`;
+}
+
+/* ---------- manuscript exports ---------- */
+function manuscriptText(){
+  const t=S.spark.title||'Untitled story';
+  const body=S.beats.filter(b=>b.draft.trim()).map(b=>b.draft.trim()).join('\n\n* * *\n\n');
+  return `${t}\n${'='.repeat(Math.min(60,t.length))}\n\n${body||'(No draft yet.)'}\n`;
+}
+function bookHtml(){
+  const t=S.spark.title||'Untitled story',cover=S.sketches.find(x=>x.id===S.coverId);
+  const paras=txt=>txt.trim().split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('');
+  const body=S.beats.filter(b=>b.draft.trim()).map(b=>`<section>${kid()?`<h2>${esc(beatLabel(b))}</h2>`:''}${paras(b.draft)}</section>`).join('<div class="orn">* * *</div>');
+  const ills=S.sketches.length?`<section class="ill"><h2>Sketches</h2>${S.sketches.map(x=>`<figure><img src="${x.data}" alt=""><figcaption>${esc(x.title)}</figcaption></figure>`).join('')}</section>`:'';
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(t)}</title><style>body{font-family:Georgia,serif;max-width:34em;margin:2em auto;padding:0 1em;line-height:1.7;color:#222}h1{text-align:center;font-size:2.2em;margin:1.5em 0 .2em}.sub{text-align:center;color:#777;margin-bottom:2em}.cover{text-align:center}.cover img{max-width:100%;max-height:60vh}p{margin:0;text-indent:1.4em}section p:first-of-type{text-indent:0}.orn{text-align:center;margin:1.2em 0;color:#999}figure{margin:1em 0;text-align:center}figure img{max-width:100%}figcaption{color:#777;font-size:.85em}.ill{page-break-before:always}@media print{body{margin:0;max-width:none}h1{page-break-before:avoid}}</style></head><body>${cover?`<div class="cover"><img src="${cover.data}" alt=""></div>`:''}<h1>${esc(t)}</h1><div class="sub">${esc(S.spark.genre)}${S.spark.premise?' · '+esc(S.spark.premise):''}</div>${body||'<p>(No draft yet.)</p>'}${ills}</body></html>`;
+}
+function extras(opt){
+  let m='';
+  if(S.codex.length)m+=`\n## World codex\n${S.codex.map(e=>`- **${e.name||'Unnamed'}** (${cx(e.type)[2]}): ${String(e.notes).replace(/\n/g,' ')}${e.tags?' ['+e.tags+']':''}`).join('\n')}\n`;
+  if(S.sketches.length)m+=`\n## Sketches\n${S.sketches.map(x=>`- ${x.title} (${SK_KINDS[x.kind]||'Sketch'}, ${linkName(x).replace(/^\S+\s/,'')})`).join('\n')}\n\n*(Images are stored inside this file's hidden data block and return when you load it in Story Builder.)*\n`;
+  const open=S.ideas.filter(n=>!n.done&&n.text.trim());
+  if(!opt.ai&&open.length)m+=`\n## Idea pile\n${open.map(n=>`- ${n.text.replace(/\n/g,' ')}`).join('\n')}\n`;
+  return m;
+}
+
 /* ---------- markdown export / import ---------- */
-function toMarkdown(){
+function toMarkdown(opt){
+  opt=opt||{};
   const s=S.spark,t=s.title||'Untitled story',lb=id=>{const b=beatById(id);return b?beatLabel(b):'—'};
   const y=v=>String(v).replace(/\n/g,' ');
   let m=`---\ntitle: ${y(t)}\nmode: ${S.mode}\ngenre: ${s.genre}\nscope: ${s.scope}\nexported: ${new Date().toISOString().slice(0,10)}\n---\n\n# ${t}\n\n`;
   if(s.premise.trim())m+=`> ${y(s.premise)}\n\n`;
+  const found=[['Theme',s.theme],['Central question',s.question],['Stakes',s.stakes],['Intended ending',s.ending],['Setting',s.setting],['POV',s.pov],['Tense',s.tense],['Tone',s.tone],['Comparable titles',s.comps]].filter(x=>x[1].trim());
+  if(found.length)m+=`## Foundation\n${found.map(x=>`- **${x[0]}:** ${y(x[1])}`).join('\n')}\n\n`;
   m+=`## Characters\n`;
   S.cast.filter(c=>c.name||c.trait||c.want).forEach(c=>{
     const parts=[c.trait,c.flaw&&`Flaw: ${c.flaw}`,c.want&&`Wants: ${c.want}`,c.need&&`Needs: ${c.need}`,c.voice&&`Voice: ${c.voice}`,c.relation&&`Relationship: ${c.relation}`].filter(Boolean);
     m+=`- **${y(c.name||'Unnamed')} (${ROLES[c.role].adult.replace(/^\S+\s/,'')}):** ${y(parts.join('. '))}`.trimEnd()+'\n';
+    [['Arc type',c.arcType&&c.arcType[0]!=='—'?c.arcType:''],['Starts as',c.arcStart],['Believes the lie',c.lie],['Trigger for change',c.arcTrigger],['Midpoint shift',c.arcMid],['Truth to accept',c.truth],['Ends as',c.arcEnd],['Age & background',c.age],['Appearance',c.look],['Backstory',c.backstory],['Wound',c.wound],['Fear',c.fear],['Secret',c.secret],['Speech',c.speech]].forEach(([k,v])=>{if(v.trim())m+=`  - ${k}: ${y(v)}\n`});
   });
   m+=`\n## Breadcrumbs (Setups & Payoffs)\n`;
-  S.crumbs.forEach(c=>{m+=`- [${crumbState(c)==='ok'?'x':' '}] **${y(c.text||'Untitled')}** -> Planted in: *${lb(c.plant)}* | Paid off in: *${lb(c.payoff)}*\n`});
+  S.crumbs.forEach(c=>{m+=`- [${crumbState(c)==='ok'?'x':' '}] **${y(c.text||'Untitled')}** -> Planted in: *${lb(c.plant)}* | Paid off in: *${lb(c.payoff)}*\n`;
+    [['Type',c.type&&c.type[0]!=='—'?c.type:''],['Why it matters',c.why],['Payoff plan',c.how]].forEach(([k,v])=>{if(v.trim())m+=`  - ${k}: ${y(v)}\n`})});
+  m+=extras(opt)+`\n## Word-count plan\n| Beat | Recommended | Written |\n|---|---|---|\n${S.beats.map(b=>{const p=pace(b);return `| ${beatLabel(b)} | ~${p.rec} | ${p.w} |`}).join('\n')}\n| **Total** | ${targetWords()} | ${totalWords()} |\n`;
   m+=`\n## Story Outline & Draft\n`;
   S.beats.forEach(b=>{
     m+=`### ${beatLabel(b)}\n> Prompt: ${BEAT[b.key].adult}\n\n`;
     if(b.note.trim())m+=`*Notes:* ${y(b.note)}\n\n`;
+    const sc=[['Stakes',b.stakes],['Emotion',b.emoStart||b.emoEnd?`${b.emoStart||'?'} → ${b.emoEnd||'?'}`:''],['POV',b.pov],['Setting',b.setting],['Goal',b.goal],['Conflict',b.conflict],['Outcome',b.outcome&&b.outcome[0]!=='—'?b.outcome:''],['Lie / truth stage',b.lie&&b.lie[0]!=='—'?b.lie:''],['Protagonist arc state',b.arc],['Closing hook',b.hook]].filter(x=>x[1].trim());
+    if(sc.length)m+=sc.map(x=>`- ${x[0]}: ${y(x[1])}`).join('\n')+'\n\n';
     if(b.draft.trim())m+=`${b.draft.trim()}\n\n`;
   });
-  const blob=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-  m+=`<!-- story-builder-data:${blob} -->\n`;
+  if(!opt.ai){
+    const g=gaps();if(g.length)m+=`## Open gaps\n${g.map(x=>`- [ ] (${x.sev}) ${x.text}`).join('\n')}\n\n`;
+    S.reviews.filter(r=>r.include).forEach(r=>{m+=`## Editor's review: ${REVIEW_KINDS[r.kind]?REVIEW_KINDS[r.kind][0]:r.kind} (${new Date(r.ts).toISOString().slice(0,10)})\n\n${r.text.trim().replace(/^#{1,2} /gm,'### ')}\n\n`});
+    const blob=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    m+=`<!-- story-builder-data:${blob} -->\n`;
+  }
   return m;
 }
-function download(name,text){
+function copyBox(name,text,note){
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML=`<div class="card" style="width:min(700px,100%);margin:0"><h2>${esc(name)}</h2><p class="hint">Copy this and paste it into a file named <b>${esc(name)}</b>. Backups can be pasted back in with Load… after saving them as a file.</p><textarea readonly style="min-height:260px;font-family:monospace;font-size:13px"></textarea><div class="row" style="margin-top:10px"><button class="primary" data-x="copy">Copy</button><button data-x="close">Close</button></div></div>`;
+  d.innerHTML=`<div class="card" style="width:min(700px,100%);margin:0"><h2>${esc(name)}</h2><p class="hint">${esc(note||'')}</p><textarea readonly style="min-height:260px;font-family:monospace;font-size:13px"></textarea><div class="row" style="margin-top:10px"><button class="primary" data-x="copy">Copy</button><button data-x="close">Close</button></div></div>`;
   const ta=d.querySelector('textarea');ta.value=text;
   d.addEventListener('click',e=>{const x=e.target.dataset.x;
     if(x==='close'||e.target===d)d.remove();
     if(x==='copy'){ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}
       if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('Copied'),()=>toast(ok?'Copied':'Press Ctrl/Cmd+C'));else toast(ok?'Copied':'Press Ctrl/Cmd+C')}});
   document.body.appendChild(d);ta.select();
+}
+async function download(name,text){
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved '+name);return}
+  if(DL){try{await DL.save({filename:name,data:text});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
+  copyBox(name,text,'Copy this and paste it into a file named '+name+'. Backups can be loaded again with Load…');
 }
 const slug=()=>(S.spark.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'story';
 function importText(txt,name){
@@ -378,40 +1105,105 @@ function importText(txt,name){
     else if(/\.md|markdown$/i.test(name))throw new Error('This .md was not exported by Story Builder, so it cannot be restored.');
     else obj=JSON.parse(txt);
     if(!obj||obj.v!==1||!Array.isArray(obj.beats))throw new Error('Not a Story Builder file.');
-    S=obj;S.started=true;S.view='map';save();render();toast('Story loaded');
+    S=ensure(obj);S.started=true;S.view='map';save();render();toast('Story loaded');
   }catch(e){toast(e.message||'Could not load file')}
+}
+async function ideas(i){
+  const g=GAPS[i];if(!g)return;
+  const prompt=`You are a fiction editor helping an author fill a gap in their story plan.\nGap: ${g.text}\nGive 3 distinct, concrete options (2–3 sentences each) that fit the existing story and characters. Number them. Do not write full scenes. If essential, end with one clarifying question.\n\n--- STORY SO FAR ---\n${toMarkdown({ai:true})}`;
+  if(!AI){copyBox('Prompt for Claude',prompt,'Paste this into a Claude chat. Inside Claude, this button answers directly.');return}
+  const out=()=>document.getElementById('ideas-'+i);
+  if(out())out().innerHTML='<p class="hint">Thinking…</p>';
+  try{const r=await AI(prompt,{modelTier:'default',onText:({text})=>{if(out())out().innerHTML=mdLite(text)}});if(out())out().innerHTML=mdLite(r.text)}
+  catch(e){if(out())out().textContent='Could not get ideas: '+(e&&e.message||'error')}
 }
 
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{
   const p=e.target.dataset&&e.target.dataset.p;if(!p)return;
-  pathSet(p,e.target.value);save();
+  pathSet(p,e.target.value);save();if(e.target.tagName==='TEXTAREA')grow(e.target);
   const parts=p.split('.');
   if(parts[0]==='beats'&&parts[2]==='draft'){
-    const w=document.querySelector(`[data-wc="${parts[1]}"]`);if(w)w.textContent=words(e.target.value)+' words';
+    const tn=totalWords();if(tn>LAST)S.log[today()]=(S.log[today()]||0)+(tn-LAST);LAST=tn;
+    document.querySelectorAll('[data-goal]').forEach(x=>x.textContent=goalText());
+    const b=beatById(parts[1]);
+    const w=document.querySelector(`[data-wc="${parts[1]}"]`);if(w&&b)w.textContent=wcText(b);
+    const n=document.querySelector(`[data-wcn="${parts[1]}"]`);if(n&&b)n.textContent=fmt(words(b.draft));
   }
 });
 document.addEventListener('change',e=>{
   const p=e.target.dataset&&e.target.dataset.p;
-  if(p&&p.startsWith('crumbs.')&&/\.(plant|payoff)$/.test(p))render();
+  if(e.target.dataset&&e.target.dataset.act==='sendidea'){const n=S.ideas.find(x=>x.id===e.target.dataset.v),b=beatById(e.target.value);if(n&&b){b.note=(b.note?b.note+'\n':'')+n.text;n.done=true;save();render();toast('Sent to '+beatLabel(b))}return}
+  if(e.target.dataset&&e.target.dataset.act==='togInc'){const r=S.reviews.find(x=>x.id===e.target.dataset.v);if(r){r.include=e.target.checked;save()}return}
+  if(p&&(/^crumbs\..*\.(plant|payoff)$/.test(p)||p==='spark.scope'||p==='spark.target'||p==='ui.rkind'||p==='ui.rtone'))render();
 });
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){S.ui.open[d.dataset.d]=d.open;save()}},true);
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>importText(r.result,f.name);r.readAsText(f);e.target.value='';
 });
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-act]');if(!el)return;
+  if(!e.target.closest('details.menu'))document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false);
+  const el=e.target.closest('[data-act]');if(!el||el.type==='checkbox'||el.tagName==='SELECT'||el.tagName==='INPUT')return;
+  document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false);
   const v=el.dataset.v,a=el.dataset.act;
   const scroll=()=>window.scrollTo(0,0);
   switch(a){
-    case'mode':S.mode=v;break;
+    case'mode':S.mode=v;if(v==='kids'&&['beat','gaps','editor','craft'].includes(S.view))S.view='map';break;
     case'begin':S.mode=v;S.started=true;S.view='map';break;
     case'map':S.view='map';scroll();break;
+    case'gapsview':S.view='gaps';scroll();break;
+    case'craftview':S.view='craft';scroll();break;
+    case'cgap':{const g=craft().flags[+el.dataset.i];if(g){goGap(g);scroll()}break}
+    case'editor':S.view='editor';scroll();break;
     case'goto':S.view='wizard';S.step=+el.dataset.step;pendingBeat=el.dataset.beat||null;scroll();break;
+    case'openbeat':S.view='beat';S.beatId=v;S.ui.tab=el.dataset.tab||'plan';scroll();break;
+    case'beatnav':stepBeat(+v);scroll();break;
+    case'continue':goNode(nextNode());scroll();break;
+    case'write':{const n=mapNodes().filter(x=>x.beat),t=n.find(x=>x.st!=='done')||n[0];if(t)goNode(t,true);scroll();break}
+    case'help':helpBox();return;
+    case'hidetip':S.ui.tip=false;break;
+    case'sample':writeStory();S=loadSample(v);LAST=totalWords();writeStory();toast('Example story loaded. Use Menu → New story for a blank one.');break;
+    case'tab':S.ui.tab=v;break;
+    case'gap':{const g=GAPS[+el.dataset.i];if(g){goGap(g);scroll()}break}
+    case'ideas':ideas(+el.dataset.i);return;
+    case'plantHere':S.crumbs.push({id:uid(),text:'',plant:S.beatId,payoff:''});break;
+    case'payhere':{const c=S.crumbs.find(x=>x.id===v);if(c)c.payoff=S.beatId;break}
+    case'runReview':runReview();return;
+    case'copyPrompt':copyBox('Editor’s review prompt',editorPrompt(S.ui.rkind,S.ui.rtone,S.ui.rfocus),'Paste this into a Claude chat to get an editor’s review.');return;
+    case'copyReview':{const r=S.reviews.find(x=>x.id===v);if(r)copyBox('Editor’s review',r.text,'');return}
+    case'delReview':S.reviews=S.reviews.filter(x=>x.id!==v);break;
     case'step':S.view='wizard';S.step=+v;scroll();break;
     case'next':S.view='wizard';S.step=Math.min(5,S.step+1);scroll();break;
     case'prev':S.view='wizard';S.step=Math.max(0,S.step-1);scroll();break;
-    case'new':if(!confirm('Start a new story? Back up the current one first if you want to keep it.'))return;S=blank(S.mode);S.started=true;S.view='map';break;
+    case'new':writeStory();S=blank(S.mode);S.started=true;S.view='map';LAST=0;writeStory();toast('New story started');break;
+    case'libview':S.view='library';scroll();break;
+    case'openstory':writeStory();if(!switchTo(v))toast('Could not open that story');scroll();break;
+    case'dupstory':{writeStory();try{const o=JSON.parse(localStorage.getItem(SK(v)));o.id=uid();o.spark.title=(o.spark.title||'Untitled story')+' (copy)';localStorage.setItem(SK(o.id),JSON.stringify(o));const ix=readIdx();ix.unshift({id:o.id,title:o.spark.title,mode:o.mode,words:0,t:Date.now()});localStorage.setItem(IDX,JSON.stringify(ix));switchTo(o.id)}catch(err){toast('Could not duplicate')}break}
+    case'delstory':{if(delArm!==v){delArm=v;break}delArm=null;localStorage.removeItem(SK(v));localStorage.setItem(IDX,JSON.stringify(readIdx().filter(x=>x.id!==v)));
+      if(v===S.id){const nx=readIdx()[0];if(!(nx&&switchTo(nx.id))){S=blank(S.mode);LAST=0}}break}
+    case'theme':S.ui.theme=THEMES[(THEMES.indexOf(S.ui.theme||'light')+1)%3];break;
+    case'focus':S.ui.focus=!S.ui.focus;if(S.ui.focus){S.view='beat';S.ui.tab='draft';if(!S.beatId)S.beatId=S.beats[0].id;pendingFocus=`beats.${S.beatId}.draft`}scroll();break;
+    case'codexview':S.view='codex';scroll();break;
+    case'ideasview':S.view='ideas';scroll();break;
+    case'sketchview':S.view='sketchbook';scroll();break;
+    case'addcodex':S.codex.unshift({id:uid(),type:v,name:'',notes:'',tags:''});break;
+    case'delcodex':S.codex=S.codex.filter(x=>x.id!==v);break;
+    case'fly':S.ui.fly=S.ui.fly===v?'':v;break;
+    case'addidea':{const t=$('#newidea');if(t&&t.value.trim())S.ideas.unshift({id:uid(),text:t.value.trim(),c:S.ideas.length%5,done:false});break}
+    case'cycleidea':{const n=S.ideas.find(x=>x.id===v);if(n)n.c=(n.c+1)%5;break}
+    case'delidea':S.ideas=S.ideas.filter(x=>x.id!==v);break;
+    case'newsketch':openSketch({kind:el.dataset.kind||kindFor(el.dataset.k,el.dataset.id),link:{k:el.dataset.k,id:el.dataset.id}});return;
+    case'editsketch':openSketch({id:v});return;
+    case'upload':UP={k:el.dataset.k,id:el.dataset.id};$('#img').click();return;
+    case'cover':S.coverId=S.coverId===v?'':v;break;
+    case'delsketch':S.sketches=S.sketches.filter(x=>x.id!==v);if(S.coverId===v)S.coverId='';break;
+    case'savepng':{const x=S.sketches.find(z=>z.id===v);if(!x)return;const blob=dataBlob(x.data),name=(x.title||'sketch').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';
+      if(DL)DL.save({filename:name,data:blob}).then(()=>toast('Saved'),err=>{if(!err||err.code!=='declined')toast('Could not save')});
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}return}
+    case'moveBeat':{const i=beatIdx(v),j=i+(+el.dataset.d);if(S.beats[j]&&S.beats[j].key==='because'&&S.beats[i].key==='because'){[S.beats[i],S.beats[j]]=[S.beats[j],S.beats[i]]}break}
+    case'exportTxt':download(slug()+'.txt',manuscriptText());return;
+    case'exportHtml':download(slug()+'.html',bookHtml());return;
     case'addCast':S.cast.push({id:uid(),role:v,name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''});break;
     case'delCast':S.cast=S.cast.filter(c=>c.id!==v);break;
     case'addBecause':{const i=S.beats.findIndex(b=>b.key==='until');S.beats.splice(i,0,{id:uid(),key:'because',note:'',draft:''});break}
@@ -427,19 +1219,29 @@ document.addEventListener('click',e=>{
       return;
     }
     case'useTwist':{const b=beatById(v);b.note=(b.note?b.note+'\n':'')+'Twist: '+el.dataset.t;break}
-    case'exportMd':download(slug()+'.md',toMarkdown(),'text/markdown');return;
-    case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2),'application/json');return;
+    case'exportMd':download(slug()+'.md',toMarkdown());return;
+    case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2));return;
     case'load':$('#file').click();return;
-    case'print':window.print();return;
+    default:return;
   }
-  save();render();
+  ensure(S);save();render();
   if(pendingBeat){const t=document.getElementById('b-'+pendingBeat);pendingBeat=null;if(t)t.scrollIntoView({block:'start'})}
 });
-let pendingBeat=null;
+$('#img').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;scaleImage(f,img=>openSketch({img,kind:'photo',link:UP||{k:'free',id:''},title:f.name.replace(/\.[^.]+$/,'')}))});
+LAST=totalWords();
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){const m=document.querySelector('.modal');if(m){m.remove();return}if(S.ui.focus){S.ui.focus=false;save();render();return}}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();flush();toast('Saved ✓');return}
+  if(e.altKey&&S.view==='beat'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();stepBeat(e.key==='ArrowRight'?1:-1);save();render()}
+});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.started&&(S.view||'map')==='map')render()},150)});
+if(window.claude&&window.claude.use){
+  window.claude.use('sample').then(x=>{AI=x||null;if(AI&&S.started&&['gaps','editor'].includes(S.view)&&!RUN)render()}).catch(()=>{});
+  window.claude.use('downloads').then(x=>{DL=x||null}).catch(()=>{});
+}
 
 /* test hooks */
-window.__sb={get state(){return S},toMarkdown,crumbState};
+window.__sb={get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
 render();
 })();
 </script>
