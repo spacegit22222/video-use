@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story Builder</title>
+<meta name="claude:search" content="Story Builder is a planner and drafting tool for stories with a kids mode (Story Quest) and an adult mode (Story Architect). You fill in a premise, a small cast, a Pixar-style story spine, setup and payoff breadcrumbs, then draft each beat and copy the result as Markdown. Also called a story planner, beat sheet or story spine outliner.">
 <style>
 :root{
   --bg:#f6f3ee;--card:#fff;--ink:#222;--muted:#6b665e;--line:#ddd6ca;--accent:#3d5a6c;--accent-ink:#fff;
@@ -244,7 +245,7 @@ function stepReview(){
   const tgt=parseInt(S.spark.target)||0;
   return `<h2>${kid()?'Your story is ready! 🎉':'Review & Export'}</h2>
    <div class="card stats"><div class="stat"><b id="sw">${totalWords()}</b>words${tgt?` / ${tgt}`:''}</div><div class="stat"><b>${used}</b>characters</div><div class="stat"><b>${paid}/${S.crumbs.length}</b>breadcrumbs paid off</div></div>
-   <div class="card noprint row"><button class="primary" data-act="exportMd">⬇ Export .md</button><button data-act="saveJson">Backup .json</button><button data-act="print">🖨 Print / PDF</button></div>
+   <div class="card noprint row"><button class="primary" data-act="exportMd">⬇ Export .md (copy)</button><button data-act="saveJson">Backup .json</button></div>
    <div class="preview">${esc(storyText())}</div>`;
 }
 function storyText(){
@@ -277,9 +278,16 @@ function toMarkdown(){
   m+=`<!-- story-builder-data:${blob} -->\n`;
   return m;
 }
-function download(name,text,type){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+function download(name,text){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML=`<div class="card" style="width:min(700px,100%);margin:0"><h2>${esc(name)}</h2><p class="hint">Copy this and paste it into a file named <b>${esc(name)}</b>. Backups can be pasted back in with Load… after saving them as a file.</p><textarea readonly style="min-height:260px;font-family:monospace;font-size:13px"></textarea><div class="row" style="margin-top:10px"><button class="primary" data-x="copy">Copy</button><button data-x="close">Close</button></div></div>`;
+  const ta=d.querySelector('textarea');ta.value=text;
+  d.addEventListener('click',e=>{const x=e.target.dataset.x;
+    if(x==='close'||e.target===d)d.remove();
+    if(x==='copy'){ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+      if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('Copied'),()=>toast(ok?'Copied':'Press Ctrl/Cmd+C'));else toast(ok?'Copied':'Press Ctrl/Cmd+C')}});
+  document.body.appendChild(d);ta.select();
 }
 const slug=()=>(S.spark.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'story';
 function importText(txt,name){
@@ -337,8 +345,8 @@ document.addEventListener('click',e=>{
       return;
     }
     case'useTwist':{const b=beatById(v);b.note=(b.note?b.note+'\n':'')+'Twist: '+el.dataset.t;break}
-    case'exportMd':download(slug()+'.md',toMarkdown(),'text/markdown');toast('Exported '+slug()+'.md');return;
-    case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Backup saved');return;
+    case'exportMd':download(slug()+'.md',toMarkdown(),'text/markdown');return;
+    case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2),'application/json');return;
     case'load':$('#file').click();return;
     case'print':window.print();return;
   }
