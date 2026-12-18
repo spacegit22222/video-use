@@ -770,8 +770,9 @@ function beatView(){
     ${sel(P+'outcome','Did they get it?',b.outcome||OUTCOMES[0],OUTCOMES)}
     ${fld(P+'hook','Closing hook: what pulls the reader into the next beat?',b.hook,{area:1})}`;
   }else if(tab==='draft'){
-    const ca=castReminders(),pl=pillsFor(b);
-    body=`<div class="split"><div><p class="hint">${esc(BEAT[b.key].adult)}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:'<p class="warn">No outline yet. Add a beat summary in Plan first.</p>'}${b.goal||b.conflict?`<p class="hint"><b>Goal:</b> ${esc(b.goal||'?')}<br><b>Conflict:</b> ${esc(b.conflict||'?')}</p>`:''}${pl?`<label>Breadcrumbs to weave in</label>${pl}`:''}${ca?`<label>Cast</label>${ca}`:''}</div>
+    const ca=castReminders(),pl=pillsFor(b),hero=S.cast.find(c=>c.role==='hero'),hasArc=b.lie&&b.lie[0]!=='—';
+    const arcRem=(hero&&hero.name.trim()&&(hasArc||b.arc.trim()))?`<label>${esc(hero.name)}’s arc in this beat</label><p class="hint"><b>${hasArc?esc(b.lie):''}</b>${b.arc.trim()?(hasArc?' · ':'')+esc(b.arc):''}${hero.arcEnd.trim()?`<br>Heading toward: <i>${esc(hero.arcEnd)}</i>`:''}</p>`:'';
+    body=`<div class="split"><div><p class="hint">${esc(BEAT[b.key].adult)}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:'<p class="warn">No outline yet. Add a beat summary in Plan first.</p>'}${arcRem}${b.goal||b.conflict?`<p class="hint"><b>Goal:</b> ${esc(b.goal||'?')}<br><b>Conflict:</b> ${esc(b.conflict||'?')}</p>`:''}${pl?`<label>Breadcrumbs to weave in</label>${pl}`:''}${ca?`<label>Cast</label>${ca}`:''}</div>
     <div><textarea style="min-height:340px" data-p="${P}draft" placeholder="Draft this beat…">${esc(b.draft)}</textarea><div class="row noprint" style="margin-top:4px"><span class="hint" data-wc="${b.id}">${wcText(b)}</span><button class="small" data-act="focus" style="margin-left:auto">🎯 Focus mode</button></div>${flyout(b)}${sketchStrip('beat',b.id)}</div></div>`;
   }else{
     const here=S.crumbs.filter(c=>c.plant===b.id||c.payoff===b.id);
