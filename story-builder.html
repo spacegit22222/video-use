@@ -217,11 +217,11 @@ const fmt=n=>Number(n).toLocaleString('en-US');
 /* ---------- state ---------- */
 function ensure(o){
   const D=(t,d)=>{for(const k in d)if(t[k]===undefined)t[k]=d[k]};
-  D(o,{id:uid(),view:'map',reviews:[],ui:{},beatId:'',checks:{},crumbs:[],log:{},sketches:[],codex:[],ideas:[],coverId:''});
-  D(o.ui,{open:{},tab:'plan',rkind:'dev',rtone:'candid',rfocus:'',theme:'light',focus:false,goal:'',q:'',ct:'all',fly:'',tip:true});
-  D(o.spark,{theme:'',question:'',stakes:'',ending:'',setting:'',pov:'',tense:'',tone:'',comps:''});
+  D(o,{id:uid(),view:'map',reviews:[],ui:{},beatId:'',checks:{},crumbs:[],log:{},sketches:[],codex:[],ideas:[],coverId:'',rels:[]});
+  D(o.ui,{open:{},tab:'plan',rkind:'dev',rtone:'candid',rfocus:'',theme:'light',focus:false,goal:'',q:'',ct:'all',fly:'',tip:true,struct:'None'});
+  D(o.spark,{sample:'',deadline:'',value:'',theme:'',question:'',stakes:'',ending:'',setting:'',pov:'',tense:'',tone:'',comps:''});
   o.cast.forEach(c=>D(c,{arcType:'',arcStart:'',arcMid:'',arcTrigger:'',arcEnd:'',truth:'',age:'',look:'',backstory:'',wound:'',lie:'',fear:'',secret:'',speech:''}));
-  o.beats.forEach(b=>D(b,{lie:'',arc:'',stakes:'',emoStart:'',emoEnd:'',pov:'',setting:'',goal:'',conflict:'',outcome:'',hook:''}));
+  o.beats.forEach(b=>D(b,{tension:'',snaps:[],lie:'',arc:'',stakes:'',emoStart:'',emoEnd:'',pov:'',setting:'',goal:'',conflict:'',outcome:'',hook:''}));
   o.crumbs.forEach(c=>D(c,{type:'',why:'',how:''}));
   return o;
 }
@@ -233,7 +233,7 @@ function blank(mode){
     beats:['once','every','one','because','because','until'].map(b),
     crumbs:[],checks:{}});
 }
-let pendingBeat=null,pendingFocus=null,GAPS=[],RUN=false,AI=null,DL=null;
+let pendingBeat=null,pendingFocus=null,GAPS=[],RUN=false,AI=null,DL=null,AIOUT=null;
 const IDX='sb.index',CUR='sb.current',SK=id=>'sb.story.'+id;
 function readIdx(){try{return JSON.parse(localStorage.getItem(IDX))||[]}catch(e){return[]}}
 function writeStory(){
@@ -280,7 +280,7 @@ function crumbState(c){
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 function pathSet(path,val){
   const p=path.split('.');
-  if(['cast','beats','crumbs','ideas','codex','sketches'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
+  if(['cast','beats','crumbs','ideas','codex','sketches','rels'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
   else if(p.length===2)S[p[0]][p[1]]=val;
 }
 
@@ -317,6 +317,7 @@ function gaps(){
   else if(!foe.want.trim())add('med',`${foe.name}: what do they want, and why do they believe they are right?`,{step:1,f:`cast.${foe.id}.want`});
   if(!S.cast.some(c=>c.role==='ally'&&c.name.trim()))add('low','No ally yet. Someone for the protagonist to talk to?',{step:1});
   if(!S.cast.some(c=>c.role==='wild'&&c.name.trim()))add('low','No mentor / wildcard yet.',{step:1});
+  if(S.cast.filter(c=>c.name.trim()).length>=3&&!S.rels.length)add('low','Map how your characters relate to each other (relationship web).',{step:1});
   S.beats.forEach(b=>{const L=beatLabel(b),has=b.note.trim()||b.draft.trim(),pc=pace(b);
     if(!has)add(b.key==='one'||b.key==='until'?'high':'med',`Outline “${L}”: ${BEAT[b.key].adult}`,{beat:b.id,tab:'plan',f:`beats.${b.id}.note`});
     if(has&&['one','because','until'].includes(b.key)&&!b.conflict.trim())add('low',`“${L}”: what is the conflict in this beat?`,{beat:b.id,tab:'scene',f:`beats.${b.id}.conflict`});
@@ -341,6 +342,12 @@ function gaps(){
   craft().flags.forEach(f=>g.push(f));
   const o={high:0,med:1,low:2};return g.sort((a,b)=>o[a.sev]-o[b.sev]);
 }
+const STRUCTS={
+ 'Three-act':{catalyst:12,finale:75,phases:[['Act I · Setup',0,25],['Act II · Rising complications',25,50],['Act II · Midpoint to crisis',50,75],['Act III · Climax & resolution',75,100]]},
+ 'Save the Cat':{catalyst:12,finale:80,phases:[['Opening image & setup',0,10],['Catalyst & debate',10,20],['Break into two',20,25],['Fun & games',25,50],['Midpoint',50,55],['Bad guys close in',55,75],['All is lost / dark night',75,80],['Break into three',80,85],['Finale',85,99],['Final image',99,100]]},
+ "Hero's Journey":{catalyst:10,finale:80,phases:[['Ordinary world',0,8],['Call to adventure',8,12],['Refusal',12,17],['Meeting the mentor',17,22],['Crossing the threshold',22,27],['Tests, allies, enemies',27,50],['Approach',50,62],['Ordeal',62,70],['Reward',70,75],['The road back',75,85],['Resurrection',85,95],['Return with the elixir',95,100]]}
+};
+const RELTYPES=[['family','Family','#8d6e63'],['ally','Friend / ally','#2f9e44'],['foe','Rival / enemy','#e03131'],['love','Romance','#d6336c'],['mentor','Mentor','#1971c2'],['secret','Secret link','#7048e8']];
 const LIE_STAGES=['— stage —','Lie intact','Lie challenged','Doubling down','Crisis / lowest point','Truth accepted','Truth lived out'];
 const ARC_TYPES=['— arc type —','Positive change','Fall / tragedy','Flat (tests their belief)','Corruption','Redemption','Disillusionment'];
 const STOP=new Set('the and that was for with his her had you not but she they them this have from were their what which would there when been will into then than your said him out about over just like one all can could more some very only also back after down even still its our how who did does too any off while where being those these because through before again such here other must each both much many once away only another around'.split(' '));
@@ -353,7 +360,7 @@ const SAID=/\b(said|asked|replied|answered|whispered|shouted|yelled|called|told|
 const SAID1=/\b(said|asked|replied|answered|whispered|shouted|yelled|called|told|added|says|asks)\b/i;
 let CRAFT=null,CRAFT_KEY='';
 function craft(){
-  const key=JSON.stringify([S.beats.map(b=>[b.id,b.key,b.draft,b.stakes,b.emoStart,b.emoEnd,b.lie,b.arc]),S.cast.map(c=>[c.id,c.name,c.role,c.arcType,c.arcStart,c.arcEnd,c.arcTrigger]),S.spark.target,S.spark.scope]);
+  const key=JSON.stringify([S.beats.map(b=>[b.id,b.key,b.draft,b.stakes,b.emoStart,b.emoEnd,b.lie,b.arc,b.tension]),S.cast.map(c=>[c.id,c.name,c.role,c.arcType,c.arcStart,c.arcEnd,c.arcTrigger]),S.spark.target,S.spark.scope,S.ui.struct]);
   if(CRAFT&&key===CRAFT_KEY)return CRAFT;
   CRAFT_KEY=key;CRAFT=analyze();return CRAFT;
 }
@@ -378,6 +385,7 @@ function analyze(){
     const st=sl.map(x=>(x.match(/[A-Za-z']+/)||[''])[0].toLowerCase()).filter(Boolean);
     let run=1;for(let i=1;i<st.length;i++){if(st[i]===st[i-1]){run++;if(run===3)starts.push([b,st[i]])}else run=1}
     const toks=txt.toLowerCase().match(/[a-z']+/g)||[];all=all.concat(toks);
+    {const syl=toks.reduce((a,t)=>a+Math.max(1,(t.replace(/e$/,'').match(/[aeiouy]+/g)||[]).length),0);rec.fk=0.39*(w/(rec.sent||1))+11.8*(syl/(toks.length||1))-15.59}
     const pos={};toks.forEach((t,i)=>{if(t.length>=5&&!STOP.has(t)&&!nameTok.has(t))(pos[t]=pos[t]||[]).push(i)});
     for(const t in pos){const a=pos[t];for(let i=0;i+2<a.length;i++)if(a[i+2]-a[i]<=50){if(!echoes.has(t))echoes.set(t,b);break}}
     let dw=0,lc=0,r2=0,r3=0;
@@ -464,6 +472,15 @@ function analyze(){
         if(j>0&&k<staged[j-1][1]-1)add('arc','low',`Arc stage regresses at “${beatLabel(b)}” (${LIE_STAGES[k]} after ${LIE_STAGES[staged[j-1][1]]}). Intentional?`,{beat:b.id,tab:'plan',f:`beats.${b.id}.lie`})});
     }
   }
+  const tn=S.beats.map(b=>[b,parseInt(b.tension)||0]).filter(([,t])=>t>0);
+  if(tn.length>=4){const mx=Math.max(...tn.map(x=>x[1])),mn=Math.min(...tn.map(x=>x[1])),un=tn.find(([b])=>b.key==='until');
+    if(un&&un[1]<mx)add('pace','med',`The climax is rated ${un[1]}/10 but another beat reaches ${mx}. The climax should be the peak.`,{beat:un[0].id,tab:'plan',f:`beats.${un[0].id}.tension`});
+    if(mx-mn<=2)add('pace','low','Tension barely changes across the beats. Vary the highs and lows.',{view:'craft'})}
+  const TT=STRUCTS[S.ui.struct];
+  if(TT&&totalW>=300){const startPct=k=>{const i=per.findIndex(r=>r.key===k);if(i<0||!per[i].w)return null;return per.slice(0,i).reduce((a,r)=>a+r.w,0)/totalW*100};
+    const c=startPct('one'),f=startPct('until');
+    if(c!=null&&Math.abs(c-TT.catalyst)>12)add('pace','low',`${S.ui.struct}: the inciting incident usually lands around ${TT.catalyst}% in. Yours starts at ${Math.round(c)}%.`,{view:'craft'});
+    if(f!=null&&Math.abs(f-TT.finale)>12)add('pace','low',`${S.ui.struct}: the finale usually begins around ${TT.finale}% in. Yours starts at ${Math.round(f)}%.`,{view:'craft'})}
   return {per,over,crutch,flags,totalW,dlgWords,lineN,book,saidN,adv,exc,spk,echoes:[...echoes],starts,heads,untagged,mono,words:all.length};
 }
 function craftSummary(){
@@ -485,7 +502,7 @@ function craftView(){
   const mx=Math.max(1,...C.per.map(r=>Math.max(r.w,pace(S.beats.find(b=>b.id===r.id)).rec)));
   const bw=Math.min(60,480/Math.max(1,n)),bars=C.per.map((r,i)=>{const rc=pace(S.beats.find(b=>b.id===r.id)).rec,x=40+i*(bw+10);
     return `<rect x="${x}" y="${130-rc/mx*110}" width="${bw}" height="${rc/mx*110}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><rect x="${x+bw*.2}" y="${130-r.w/mx*110}" width="${bw*.6}" height="${r.w/mx*110}" fill="var(--accent)"/><text x="${x+bw/2}" y="146" font-size="10" text-anchor="middle" fill="var(--muted)">${i+1}</text>`}).join('');
-  const rows=C.per.map((r,i)=>{const pc=pace(S.beats.find(b=>b.id===r.id));return `<tr><td>${i+1}. ${esc(r.label)}</td><td>${fmt(r.w)}</td><td>~${fmt(pc.rec)}</td><td>${r.w?r.avg.toFixed(1):'—'}</td><td>${r.w?r.sd.toFixed(1):'—'}</td><td>${r.w?Math.round(r.dpct*100)+'%':'—'}</td><td>${r.w?fmt(r.maxPara):'—'}</td></tr>`}).join('');
+  const rows=C.per.map((r,i)=>{const pc=pace(S.beats.find(b=>b.id===r.id));return `<tr><td>${i+1}. ${esc(r.label)}</td><td>${fmt(r.w)}</td><td>~${fmt(pc.rec)}</td><td>${r.w?r.avg.toFixed(1):'—'}</td><td>${r.w?r.sd.toFixed(1):'—'}</td><td>${r.w?Math.round(r.dpct*100)+'%':'—'}</td><td>${r.w?fmt(r.maxPara):'—'}</td><td>${r.w?Math.max(0,r.fk).toFixed(1):'—'}</td></tr>`}).join('');
   const fl=cat=>{const l=C.flags.map((f,i)=>[f,i]).filter(([f])=>f.cat===cat);return l.length?l.map(([f,i])=>flagRow(f,i)).join(''):'<p class="ok">No issues found.</p>'};
   const draftOk=C.totalW>=300;
   const sp=Object.entries(C.spk).map(([n,o])=>`<tr><td>${esc(n)}</td><td>${o.n}</td><td>${(o.w/o.n).toFixed(1)}</td></tr>`).join('');
@@ -495,8 +512,9 @@ function craftView(){
    <div class="card"><h2>📈 Character arc${hero.name?`: ${esc(hero.name)}`:''}</h2><p class="hint">${hero.arcType&&hero.arcType[0]!=='—'?esc(hero.arcType):'No arc type chosen'} · starts as <i>${esc(hero.arcStart||'?')}</i> → ends as <i>${esc(hero.arcEnd||'?')}</i>${hero.lie?` · believes <i>“${esc(hero.lie)}”</i>`:''}${hero.truth?` · must accept <i>“${esc(hero.truth)}”</i>`:''}</p>
    ${chart}<p class="hint">Dots show the lie / truth stage you set on each beat (Plan tab). A healthy positive arc climbs, hits a crisis, then resolves.</p>
    <table><tr><th>Beat</th><th>Lie / truth stage</th><th>Arc state</th><th>Emotion</th><th></th></tr>${arcRows}</table><div style="margin-top:8px">${fl('arc')}</div></div>
+   ${tensionHtml()}${structHtml()}
    <div class="card"><h2>⏱ Pacing</h2><svg viewBox="0 0 600 155" style="width:100%;max-width:720px"><text x="4" y="14" font-size="10" fill="var(--muted)">dashed = recommended · solid = written</text>${bars}</svg>
-   <table><tr><th>Beat</th><th>Words</th><th>Rec.</th><th>Avg sentence</th><th>Variety (SD)</th><th>Dialogue</th><th>Longest para</th></tr>${rows}</table><div style="margin-top:8px">${fl('pace')}</div></div>
+   <table><tr><th>Beat</th><th>Words</th><th>Rec.</th><th>Avg sentence</th><th>Variety (SD)</th><th>Dialogue</th><th>Longest para</th><th>Reading grade</th></tr>${rows}</table><div style="margin-top:8px">${fl('pace')}</div></div>
    <div class="card"><h2>🔁 Overused words</h2>${draftOk?`<p><b>Most repeated:</b> ${C.over.length?C.over.map(([w,c])=>`<span class="pill">${esc(w)} ×${c}</span>`).join(''):'nothing stands out'}</p>
    <table><tr><th>Crutch / filter words</th><th>Uses</th><th>Per 1,000 words</th><th>Aim under</th></tr>${C.crutch.map(c=>`<tr><td>${c.hot?'<span class="warn">⚠</span> ':''}${esc(c.l)}</td><td>${c.n}</td><td>${c.k.toFixed(1)}</td><td>${c.lim}</td></tr>`).join('')}</table>`:'<p class="hint">Needs more draft.</p>'}<div style="margin-top:8px">${fl('word')}</div></div>
    <div class="card"><h2>💬 Dialogue flow</h2>${draftOk?`<div class="stats"><div class="stat"><b>${Math.round(C.dlgWords/C.totalW*100)}%</b>dialogue</div><div class="stat"><b>${C.lineN}</b>lines</div><div class="stat"><b>${C.lineN?(C.dlgWords/C.lineN).toFixed(0):0}</b>avg words / line</div><div class="stat"><b>${tg?Math.round(C.saidN/tg*100):0}%</b>plain “said” tags</div></div>
@@ -635,7 +653,7 @@ function mapView(){
    <div class="prog"><i style="width:${pct}%"></i></div><div class="hint"><b>${covered}/${nodes.length}</b> stops covered · ${S.crumbs.filter(c=>crumbState(c)==='ok').length}/${S.crumbs.length} breadcrumbs paid off${here>=0?` · 📍 next: <b>${esc(nodes[here].label)}</b>`:' · 🎉 every stop is covered!'}</div>
    <div class="row noprint" style="margin:10px 0"><button class="primary big" data-act="continue">▶ ${kid()?'Keep going':'Continue'}: ${esc((here>=0?nodes[here]:nodes[nodes.length-1]).label)}</button></div>
    ${S.ui.tip?`<div class="tip noprint"><span>👋 <b>Tip:</b> click any stop on the map to work on it. Use <b>Continue</b> whenever you are not sure what is next.</span><button class="small ghost" data-act="hidetip">Got it</button></div>`:''}
-   <div class="card noprint"><span data-goal>${goalText()}</span><div class="prog"><i data-goalbar style="width:${gp}%"></i></div><label style="display:inline">Daily goal (words)</label> <input data-p="ui.goal" value="${esc(S.ui.goal)}" placeholder="${goal()}" style="width:90px;display:inline-block"></div>
+   <div class="card noprint"><span data-goal>${goalText()}</span>${deadlineText()}<div class="prog"><i data-goalbar style="width:${gp}%"></i></div><label style="display:inline">Daily goal (words)</label> <input data-p="ui.goal" value="${esc(S.ui.goal)}" placeholder="${goal()}" style="width:90px;display:inline-block"></div>
    <div class="board" style="height:${H}px">${deco}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${html}${flag}</div>
    <div class="legend"><span>✅ drafted</span><span style="color:var(--accent)">▮ outlined</span><span>⬜ not started</span><span>🔑 plant</span><span>🎯 payoff</span><span>⚠ orphaned clue / gaps</span></div>${panel}`;
 }
@@ -664,8 +682,9 @@ function stepSpark(){const s=S.spark;
   if(kid())return `<div class="card"><h2>Where does the idea start?</h2><p class="hint">Pick a name and a vibe for your story.</p>${core}<label>Draw your world!</label>${sketchStrip('story','story')}</div>`;
   return `<div class="card"><h2>The Spark</h2><p class="hint">Premise, theme and world. Red-outlined fields are gaps the editor will flag.</p>${core}
    <label>World map / mood sketches</label>${sketchStrip('story','story')}
-   ${dd('sp-theme','🎯 Theme & stakes',fld('spark.theme','Theme / what the story is really about',s.theme,{req:1,area:1,ph:'e.g. Loyalty costs something.'})+fld('spark.question','Central dramatic question',s.question,{ph:'Will ___ manage to ___?'})+fld('spark.stakes','Stakes: what is lost if the protagonist fails?',s.stakes,{req:1,area:1})+fld('spark.ending','Intended ending (happy, bittersweet, tragic, ambiguous…)',s.ending),true)}
-   ${dd('sp-world','🌍 World, voice & tone',fld('spark.setting','Setting: time, place, world rules',s.setting,{area:1})+`<div class="grid"><div>${fld('spark.pov','Point of view',s.pov,{ph:'e.g. close third on Maya'})}</div><div>${fld('spark.tense','Tense',s.tense,{ph:'past / present'})}</div></div>`+fld('spark.tone','Tone & style notes',s.tone)+fld('spark.comps','Comparable titles / inspirations',s.comps),false)}</div>${wordPlan()}`;
+   <div class="grid"><div>${sel('ui.struct','Structure overlay',S.ui.struct||'None',['None',...Object.keys(STRUCTS)])}</div><div><label>Finish by (optional)</label><input type="date" data-p="spark.deadline" value="${esc(S.spark.deadline)}"></div></div>
+   ${dd('sp-theme','🎯 Theme & stakes',fld('spark.theme','Theme / what the story is really about',s.theme,{req:1,area:1,ph:'e.g. Loyalty costs something.'})+fld('spark.question','Central dramatic question',s.question,{ph:'Will ___ manage to ___?'})+fld('spark.stakes','Stakes: what is lost if the protagonist fails?',s.stakes,{req:1,area:1})+fld('spark.value','Core value at stake (e.g. trust vs betrayal)',s.value)+fld('spark.ending','Intended ending (happy, bittersweet, tragic, ambiguous…)',s.ending),true)}
+   ${dd('sp-world','🌍 World, voice & tone',fld('spark.setting','Setting: time, place, world rules',s.setting,{area:1})+`<div class="grid"><div>${fld('spark.pov','Point of view',s.pov,{ph:'e.g. close third on Maya'})}</div><div>${fld('spark.tense','Tense',s.tense,{ph:'past / present'})}</div></div>`+fld('spark.tone','Tone & style notes',s.tone)+fld('spark.comps','Comparable titles / inspirations',s.comps)+fld('spark.sample','Voice sample: paste a paragraph of your own writing so Claude can match your style',s.sample,{area:1}),false)}</div>${wordPlan()}`;
 }
 
 function stepCast(){
@@ -680,7 +699,7 @@ function stepCast(){
    +dd('c-'+c.id,'🔍 Go deeper',fld(p+'age','Age & background',c.age)+fld(p+'look','Appearance & presence',c.look)+fld(p+'backstory','Backstory that matters',c.backstory,{area:1})+fld(p+'wound','Wound / ghost',c.wound)+fld(p+'fear','Deepest fear',c.fear)+fld(p+'secret','Secret',c.secret)+fld(p+'speech','Speech patterns & catchphrases',c.speech),false)}
    <label>${kid()?'Draw your character!':'Character sketches'}</label>${sketchStrip('cast',c.id)}</div>`}).join('');
   return `<h2>${kid()?'Meet your characters!':'The Cast'}</h2><p class="hint">${kid()?'Keep your team small: 1 hero, up to 2 sidekicks, 1 troublemaker and 1 wise wildcard.':'Cast guardrail: 1 protagonist, 1–2 allies, 1 antagonist, 1 mentor/wildcard. Constraints keep the story focused.'}</p>
-   <div class="row noprint">${adds}</div><div class="grid">${cards}</div>${kid()?'':arcTracker()}`;
+   <div class="row noprint">${adds}</div><div class="grid">${cards}</div>${kid()?'':arcTracker()}${relWeb()}`;
 }
 function arcTracker(){
   const hero=S.cast.find(c=>c.role==='hero');if(!hero)return '';
@@ -748,6 +767,106 @@ function stepReview(){
    <div class="preview">${esc(storyText())}</div>`;
 }
 
+/* ---------- structure overlay, tension, relationships ---------- */
+function structHtml(){
+  const sel0=`<div class="noprint">${sel('ui.struct','Structure overlay',S.ui.struct||'None',['None',...Object.keys(STRUCTS)])}</div>`;
+  const T=STRUCTS[S.ui.struct];
+  if(!T)return `<div class="card"><h2>🏛 Structure overlay</h2><p class="hint">Compare your story’s shape with a classic structure: three-act, Save the Cat or the Hero’s Journey.</p>${sel0}</div>`;
+  const recs=S.beats.map(b=>pace(b).rec),tot=recs.reduce((a,c)=>a+c,0)||1;let acc=0;
+  const plan=recs.map(r=>{const v=acc/tot*100;acc+=r;return v});
+  const C=craft(),tw=C.totalW;let ac=0;const act=C.per.map(r=>{const v=tw?ac/tw*100:0;ac+=r.w;return v});
+  const X=q=>20+q*5.6;
+  const segs=T.phases.map(([n,a,b],i)=>`<rect x="${X(a)}" y="26" width="${Math.max(2,(b-a)*5.6-1)}" height="26" fill="var(--accent)" opacity="${i%2?.35:.65}"><title>${esc(n)} ${a}–${b}%</title></rect>`).join('');
+  const mk=(arr,y,c)=>arr.map((q,i)=>`<circle cx="${X(q)}" cy="${y}" r="9" fill="${c}"/><text x="${X(q)}" y="${y+3.5}" font-size="10" text-anchor="middle" fill="#fff">${i+1}</text>`).join('');
+  const rows=T.phases.map(([n,a,b])=>`<tr><td>${esc(n)}</td><td>${a}–${b}%</td><td>${S.beats.map((bt,i)=>plan[i]>=a&&plan[i]<b?`${i+1}. ${beatLabel(bt)}`:null).filter(Boolean).map(esc).join(', ')||'—'}</td></tr>`).join('');
+  return `<div class="card"><h2>🏛 Structure: ${esc(S.ui.struct)}</h2>${sel0}
+   <svg viewBox="0 0 600 120" style="width:100%;max-width:720px"><text x="20" y="16" font-size="10" fill="var(--muted)">0%</text><text x="580" y="16" font-size="10" text-anchor="end" fill="var(--muted)">100%</text>${segs}
+   ${mk(plan,76,'var(--muted)')}<text x="20" y="96" font-size="9" fill="var(--muted)">grey = planned start of each beat (from the word plan)</text>${tw>=300?mk(act,108,'var(--accent)'):''}</svg>
+   <p class="hint">${tw>=300?'Blue markers show where each beat actually starts in your draft.':'Actual positions appear once you have about 300 words of draft.'}</p>
+   <table><tr><th>Phase</th><th>Range</th><th>Beats planned here</th></tr>${rows}</table></div>`;
+}
+function tensionHtml(){
+  const n=S.beats.length,X=i=>50+(n>1?i*(520/(n-1)):260),Y=t=>150-(t-1)*14;
+  const pts=S.beats.map((b,i)=>[i,parseInt(b.tension)||0]).filter(([,t])=>t>0);
+  const ideal=S.beats.map((b,i)=>X(i)+','+Y(3+6*Math.pow(i/Math.max(1,n-1),1.2))).join(' ');
+  return `<div class="card"><h2>🎢 Tension curve</h2><p class="hint">Rate each beat’s tension 1–10 in its Plan tab. The dotted line is a typical rising shape; the climax should be the peak.</p>
+   <svg viewBox="0 0 600 180" style="width:100%;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)">
+   ${[1,5,10].map(t=>`<line x1="40" x2="590" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-dasharray="3 5"/><text x="10" y="${Y(t)+3}" font-size="9" fill="var(--muted)">${t}</text>`).join('')}
+   <polyline fill="none" stroke="var(--muted)" stroke-dasharray="4 5" points="${ideal}"/>
+   ${pts.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts.map(([i,t])=>X(i)+','+Y(t)).join(' ')}"/>`:''}
+   ${pts.map(([i,t])=>`<circle cx="${X(i)}" cy="${Y(t)}" r="5" fill="var(--accent)"/>`).join('')}
+   ${S.beats.map((b,i)=>`<text x="${X(i)}" y="172" font-size="10" text-anchor="middle" fill="var(--muted)">${i+1}</text>`).join('')}</svg>
+   ${pts.length?'':'<p class="hint">No ratings yet.</p>'}</div>`;
+}
+function relWeb(){
+  const nm=S.cast.filter(c=>c.name.trim());
+  if(nm.length<2)return `<div class="card"><h2>🕸 Relationship web</h2><p class="hint">Name at least two characters to map how they relate.</p></div>`;
+  const o1=nm.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join(''),o2=nm.map((c,i)=>`<option value="${c.id}" ${i===1?'selected':''}>${esc(c.name)}</option>`).join('');
+  const W=520,H=340,R=Math.min(125,45+nm.length*18),pos={};
+  nm.forEach((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/nm.length;pos[c.id]=[W/2+R*1.35*Math.cos(a),H/2+R*Math.sin(a)]});
+  const lines=S.rels.filter(r=>pos[r.a]&&pos[r.b]).map(r=>{const t=RELTYPES.find(x=>x[0]===r.type)||RELTYPES[1],[x1,y1]=pos[r.a],[x2,y2]=pos[r.b];
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${t[2]}" stroke-width="3" ${r.type==='secret'?'stroke-dasharray="6 5"':''}/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-5}" font-size="10" text-anchor="middle" fill="${t[2]}" font-weight="700">${esc(r.note||t[1])}</text>`}).join('');
+  const nodes=nm.map(c=>{const [x,y]=pos[c.id];return `<circle cx="${x}" cy="${y}" r="27" fill="var(--card)" stroke="${c.role==='hero'?'var(--accent)':'var(--line)'}" stroke-width="3"/><text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" fill="var(--ink)" font-weight="700">${esc(c.name.split(/\s+/)[0].slice(0,9))}</text>`}).join('');
+  const list=S.rels.map(r=>{const a=S.cast.find(c=>c.id===r.a),b=S.cast.find(c=>c.id===r.b);if(!a||!b)return '';const t=RELTYPES.find(x=>x[0]===r.type)||RELTYPES[1];
+    return `<div class="row" style="margin:3px 0"><span class="tag" style="background:${t[2]};color:#fff">${t[1]}</span> ${esc(a.name)} ↔ ${esc(b.name)}${r.note?': '+esc(r.note):''} <button class="small ghost" data-act="delrel" data-v="${r.id}">✕</button></div>`}).join('');
+  return `<div class="card"><h2>🕸 Relationship web</h2><div class="grid noprint"><div><label>Character</label><select id="rela">${o1}</select></div><div><label>Relationship</label><select id="relt">${RELTYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></div><div><label>With</label><select id="relb">${o2}</select></div><div><label>Note</label><input id="reln" placeholder="e.g. reluctant partners"></div></div>
+   <div class="noprint" style="margin:8px 0"><button class="small" data-act="addrel">+ Add link</button></div>
+   <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px">${lines}${nodes}</svg>${list}</div>`;
+}
+function deadlineText(){
+  const d=S.spark.deadline;if(!d)return '';
+  const left=Math.ceil((new Date(d+'T23:59:59')-new Date())/864e5),need=Math.max(0,targetWords()-totalWords());
+  if(left<0)return `<div class="hint">📅 The deadline (${esc(d)}) has passed.</div>`;
+  return `<div class="hint">📅 ${left} day${left===1?'':'s'} to ${esc(d)}: about <b>${fmt(Math.ceil(need/Math.max(1,left)))}</b> words a day to reach ${fmt(targetWords())}.</div>`;
+}
+
+/* ---------- write with Claude, snapshots ---------- */
+function writePrompt(b,mode){
+  const sp=S.spark,rec=pace(b).rec,i=beatIdx(b.id),prev=S.beats[i-1],next=S.beats[i+1];
+  const cast=S.cast.filter(c=>c.name.trim()).map(c=>`- ${c.name} (${ROLES[c.role].adult.replace(/^\S+\s/,'')}): ${[c.trait,c.flaw&&'flaw: '+c.flaw,c.want&&'wants: '+c.want,c.need&&'needs: '+c.need,c.voice&&'voice: '+c.voice,c.speech&&'speech: '+c.speech,c.lie&&'believes: '+c.lie].filter(Boolean).join('; ')}`).join('\n');
+  const world=mentions(b).filter(m=>S.codex.some(e=>e.id===m.id)).map(m=>`- ${m.name}: ${m.info}`).join('\n');
+  const here=S.crumbs.filter(c=>c.plant===b.id||c.payoff===b.id).map(c=>`- ${c.plant===b.id?'PLANT subtly':'PAY OFF'}: ${c.text}`).join('\n');
+  const hero=S.cast.find(c=>c.role==='hero');
+  const scene=[['Beat',beatLabel(b)+': '+BEAT[b.key].adult],['Summary',b.note],['POV',b.pov],['Setting',b.setting],['Goal',b.goal],['Conflict',b.conflict],['Outcome',b.outcome&&b.outcome[0]!=='—'?b.outcome:''],['Stakes',b.stakes],['Emotion',b.emoStart||b.emoEnd?`${b.emoStart||'?'} to ${b.emoEnd||'?'}`:''],['Protagonist arc',hero?[b.lie&&b.lie[0]!=='—'?b.lie:'',b.arc].filter(Boolean).join(' · '):''],['Tension (1-10)',b.tension],['Closing hook',b.hook]].filter(x=>String(x[1]).trim()).map(x=>`${x[0]}: ${x[1]}`).join('\n');
+  const task=mode==='draft'?`Write this beat as finished prose, about ${rec} words.`:mode==='continue'?`Continue the draft below from exactly where it stops, for about ${Math.max(100,rec-words(b.draft))} words. Do not repeat existing text.`:`Rewrite the draft below to show rather than tell: turn stated feelings and summary into concrete action, sensory detail and subtext. Keep the events, the meaning of dialogue and the length within 10%.`;
+  const tail=prev&&(prev.draft.trim()||prev.note.trim())?`\nPREVIOUS BEAT (${beatLabel(prev)}) ENDED WITH:\n${prev.draft.trim()?prev.draft.trim().split(/\s+/).slice(-150).join(' '):prev.note}\n`:'';
+  return `You are a skilled fiction writer helping an author draft their own story. Match the author's voice and keep to their plan; do not invent major events that are not in the plan. Return only the prose: no headings, notes or commentary.
+${task}
+Rules: ${sp.pov?'POV: '+sp.pov+'. ':''}${sp.tense?'Tense: '+sp.tense+'. ':''}${sp.tone?'Tone: '+sp.tone+'. ':''}Do not resolve anything that belongs to later beats. Keep any planted clue subtle.
+${sp.sample.trim()?`\nAUTHOR'S VOICE SAMPLE (imitate the style, not the content):\n${sp.sample.trim()}\n`:''}
+STORY: ${sp.title||'Untitled'} (${sp.genre}). Premise: ${sp.premise}
+Theme: ${sp.theme}
+Setting: ${sp.setting}
+CAST:
+${cast||'(none yet)'}
+${world?`WORLD:\n${world}\n`:''}${here?`CLUES FOR THIS BEAT:\n${here}\n`:''}
+THIS BEAT:
+${scene}
+${tail}${next&&next.note.trim()?`NEXT BEAT (do not write it): ${next.note}\n`:''}${mode==='draft'?'':`\nCURRENT DRAFT OF THIS BEAT:\n${b.draft.trim()}\n`}`;
+}
+async function runWrite(mode){
+  const b=beatById(S.beatId);if(!b)return;
+  const prompt=writePrompt(b,mode);
+  if(!AI){copyBox('Prompt for Claude',prompt,'Paste this into a Claude chat, then paste the result into your draft. Inside Claude, this button writes straight into a preview.');return}
+  if(RUN)return;RUN=true;AIOUT={beat:b.id,mode,text:''};render();
+  try{const r=await AI(prompt,{modelTier:'default',cache:false,onText:({text})=>{AIOUT.text=text;const el=document.getElementById('aitext');if(el)el.textContent=text}});AIOUT.text=r.text}
+  catch(e){toast(e&&e.code==='not_granted'?'Permission to use Claude was not granted':'Claude could not write: '+(e&&e.message||'error'));AIOUT=null}
+  RUN=false;render();
+}
+function aiBar(b){
+  const has=b.draft.trim()?'':'disabled';
+  return `<div class="row noprint" style="margin:8px 0"><button class="small primary" data-act="aiwrite" data-v="draft">✨ Draft with Claude</button><button class="small" data-act="aiwrite" data-v="continue" ${has}>➡️ Continue</button><button class="small" data-act="aiwrite" data-v="show" ${has}>🎭 Show, don’t tell</button></div>`;
+}
+function aiOut(b){
+  if(!AIOUT||AIOUT.beat!==b.id)return '';
+  return `<div class="card noprint" style="margin:8px 0"><b>Claude’s suggestion</b> <span class="hint">${RUN?'writing…':'Nothing is changed until you choose.'}</span><div class="preview" id="aitext" style="margin:8px 0;max-height:320px;overflow:auto">${esc(AIOUT.text)}</div>
+   <div class="row"><button class="small primary" data-act="aiuse" ${RUN?'disabled':''}>Replace my draft</button><button class="small" data-act="aiappend" ${RUN?'disabled':''}>Append</button><button class="small ghost" data-act="aicopy">Copy</button><button class="small ghost" data-act="aidiscard">Discard</button></div></div>`;
+}
+function snapUi(b){
+  const l=b.snaps.map(x=>`<div class="row" style="margin:2px 0"><span class="hint">${new Date(x.t).toLocaleString()} · ${fmt(words(x.text))} words</span><button class="small ghost" data-act="restoresnap" data-v="${x.id}">Restore</button><button class="small ghost" data-act="delsnap" data-v="${x.id}">✕</button></div>`).join('');
+  return `<details data-d="snap-${b.id}" ${S.ui.open['snap-'+b.id]?'open':''} class="noprint"><summary>📸 Snapshots (${b.snaps.length})</summary><div class="ddb"><button class="small" data-act="snap" data-v="${b.id}">Save a snapshot of this draft</button>${l}</div></details>`;
+}
+
 /* ---------- adult: beat workbench ---------- */
 function beatView(){
   const b=beatById(S.beatId)||S.beats[0];S.beatId=b.id;
@@ -760,6 +879,7 @@ function beatView(){
     ${fld(P+'stakes','What is at stake in this beat?',b.stakes,{area:1})}
     <div class="grid"><div>${fld(P+'emoStart','Protagonist’s emotional state at the start',b.emoStart)}</div><div>${fld(P+'emoEnd','…and at the end',b.emoEnd)}</div></div>
     <div class="grid"><div>${sel(P+'lie','Arc: where is the protagonist on lie → truth?',b.lie||LIE_STAGES[0],LIE_STAGES)}</div><div>${fld(P+'arc','Arc state in this beat',b.arc,{ph:i>0&&S.beats[i-1].arc?'Previous: '+S.beats[i-1].arc:''})}</div></div>
+    <label>Tension in this beat: <b data-tv="${b.id}">${b.tension||'—'}</b> / 10</label><input type="range" min="1" max="10" data-p="${P}tension" value="${b.tension||5}" style="padding:0">
     <label>Scene sketch</label>${sketchStrip('beat',b.id)}`;
   }else if(tab==='scene'){
     const names=S.cast.filter(c=>c.name.trim()).map(c=>`<option value="${esc(c.name)}">`).join('');
@@ -773,7 +893,7 @@ function beatView(){
     const ca=castReminders(),pl=pillsFor(b),hero=S.cast.find(c=>c.role==='hero'),hasArc=b.lie&&b.lie[0]!=='—';
     const arcRem=(hero&&hero.name.trim()&&(hasArc||b.arc.trim()))?`<label>${esc(hero.name)}’s arc in this beat</label><p class="hint"><b>${hasArc?esc(b.lie):''}</b>${b.arc.trim()?(hasArc?' · ':'')+esc(b.arc):''}${hero.arcEnd.trim()?`<br>Heading toward: <i>${esc(hero.arcEnd)}</i>`:''}</p>`:'';
     body=`<div class="split"><div><p class="hint">${esc(BEAT[b.key].adult)}</p>${b.note?`<p><i>${esc(b.note)}</i></p>`:'<p class="warn">No outline yet. Add a beat summary in Plan first.</p>'}${arcRem}${b.goal||b.conflict?`<p class="hint"><b>Goal:</b> ${esc(b.goal||'?')}<br><b>Conflict:</b> ${esc(b.conflict||'?')}</p>`:''}${pl?`<label>Breadcrumbs to weave in</label>${pl}`:''}${ca?`<label>Cast</label>${ca}`:''}</div>
-    <div><textarea style="min-height:340px" data-p="${P}draft" placeholder="Draft this beat…">${esc(b.draft)}</textarea><div class="row noprint" style="margin-top:4px"><span class="hint" data-wc="${b.id}">${wcText(b)}</span><button class="small" data-act="focus" style="margin-left:auto">🎯 Focus mode</button></div>${flyout(b)}${sketchStrip('beat',b.id)}</div></div>`;
+    <div><textarea style="min-height:340px" data-p="${P}draft" placeholder="Draft this beat…">${esc(b.draft)}</textarea><div class="row noprint" style="margin-top:4px"><span class="hint" data-wc="${b.id}">${wcText(b)}</span><button class="small" data-act="focus" style="margin-left:auto">🎯 Focus mode</button></div>${aiBar(b)}${aiOut(b)}${snapUi(b)}${flyout(b)}${sketchStrip('beat',b.id)}</div></div>`;
   }else{
     const here=S.crumbs.filter(c=>c.plant===b.id||c.payoff===b.id);
     const open=S.crumbs.filter(c=>c.plant&&!c.payoff&&beatIdx(c.plant)<i);
@@ -783,7 +903,7 @@ function beatView(){
   }
   const my=GAPS.map((g,gi)=>[g,gi]).filter(([g])=>g.go.beat===b.id);
   return `<div class="row" style="justify-content:space-between"><h2>${EMO[b.key]} ${i+1}. ${esc(beatLabel(b))}</h2><div class="row"><button class="small" data-act="beatnav" data-v="-1" ${i===0?'disabled':''}>← Prev</button><button class="small" data-act="beatnav" data-v="1" ${i===S.beats.length-1?'disabled':''}>Next →</button><button class="small ghost" data-act="map">🗺 Map</button></div></div>
-   <div class="hint">Recommended ~${fmt(pc.rec)} words (healthy ${fmt(pc.lo)}–${fmt(pc.hi)}) · written <b data-wcn="${b.id}">${fmt(pc.w)}</b> · ${stateIcon(pc.state)}</div><div class="prog"><i style="width:${Math.min(100,pc.w/pc.rec*100)}%"></i></div>
+   <div class="hint">Scene elements ${[b.note,b.stakes,b.pov,b.setting,b.goal,b.conflict,b.outcome&&b.outcome[0]!=='—'?b.outcome:'',b.hook].filter(x=>String(x).trim()).length}/8 · Recommended ~${fmt(pc.rec)} words (healthy ${fmt(pc.lo)}–${fmt(pc.hi)}) · written <b data-wcn="${b.id}">${fmt(pc.w)}</b> · ${stateIcon(pc.state)}</div><div class="prog"><i style="width:${Math.min(100,pc.w/pc.rec*100)}%"></i></div>
    <div class="tabs">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="card">${body}</div>
    ${my.length?`<div class="card"><h2>Still needed in this beat</h2>${my.map(([g,gi])=>gapRow(g,gi,false)).join('')}</div>`:''}`;
@@ -901,6 +1021,8 @@ function loadSample(mode){
   t.crumbs=[{id:uid(),text:'Cracked brass key',plant:B[0].id,payoff:B[5].id,type:'Object',why:'It opens the museum workshop.',how:''},{id:uid(),text:'Bramble is afraid of thunder',plant:B[1].id,payoff:B[4].id,type:'Character trait / fear',why:'',how:''},{id:uid(),text:'Maya never asks for help',plant:B[1].id,payoff:'',type:'',why:'',how:''}];
   t.codex=[{id:uid(),type:'place',name:'The Clockwork Museum',notes:'A grand hall of silent machines. The Curator’s workshop hides behind the clock tower.',tags:'museum, setting'}];
   t.ideas=[{id:uid(),text:'What if the fox can talk, but only in clock chimes?',c:0,done:false}];
+  t.rels=[{id:uid(),a:t.cast[0].id,b:t.cast[1].id,type:'ally',note:'reluctant partners'},{id:uid(),a:t.cast[0].id,b:t.cast[2].id,type:'foe',note:'rivals over the machines'}];
+  t.beats.forEach((b,i)=>{b.tension=['3','3','5','6','8','9'][i]||''});
   return ensure(t);
 }
 
@@ -1040,6 +1162,7 @@ function bookHtml(){
 function extras(opt){
   let m='';
   if(S.codex.length)m+=`\n## World codex\n${S.codex.map(e=>`- **${e.name||'Unnamed'}** (${cx(e.type)[2]}): ${String(e.notes).replace(/\n/g,' ')}${e.tags?' ['+e.tags+']':''}`).join('\n')}\n`;
+  if(S.rels.length)m+=`\n## Relationships\n${S.rels.map(r=>{const a=S.cast.find(c=>c.id===r.a),b=S.cast.find(c=>c.id===r.b);return a&&b?`- ${a.name} ↔ ${b.name}: ${(RELTYPES.find(x=>x[0]===r.type)||RELTYPES[1])[1]}${r.note?' ('+r.note+')':''}`:''}).filter(Boolean).join('\n')}\n`;
   if(S.sketches.length)m+=`\n## Sketches\n${S.sketches.map(x=>`- ${x.title} (${SK_KINDS[x.kind]||'Sketch'}, ${linkName(x).replace(/^\S+\s/,'')})`).join('\n')}\n\n*(Images are stored inside this file's hidden data block and return when you load it in Story Builder.)*\n`;
   const open=S.ideas.filter(n=>!n.done&&n.text.trim());
   if(!opt.ai&&open.length)m+=`\n## Idea pile\n${open.map(n=>`- ${n.text.replace(/\n/g,' ')}`).join('\n')}\n`;
@@ -1069,7 +1192,7 @@ function toMarkdown(opt){
   S.beats.forEach(b=>{
     m+=`### ${beatLabel(b)}\n> Prompt: ${BEAT[b.key].adult}\n\n`;
     if(b.note.trim())m+=`*Notes:* ${y(b.note)}\n\n`;
-    const sc=[['Stakes',b.stakes],['Emotion',b.emoStart||b.emoEnd?`${b.emoStart||'?'} → ${b.emoEnd||'?'}`:''],['POV',b.pov],['Setting',b.setting],['Goal',b.goal],['Conflict',b.conflict],['Outcome',b.outcome&&b.outcome[0]!=='—'?b.outcome:''],['Lie / truth stage',b.lie&&b.lie[0]!=='—'?b.lie:''],['Protagonist arc state',b.arc],['Closing hook',b.hook]].filter(x=>x[1].trim());
+    const sc=[['Stakes',b.stakes],['Emotion',b.emoStart||b.emoEnd?`${b.emoStart||'?'} → ${b.emoEnd||'?'}`:''],['POV',b.pov],['Setting',b.setting],['Goal',b.goal],['Conflict',b.conflict],['Outcome',b.outcome&&b.outcome[0]!=='—'?b.outcome:''],['Lie / truth stage',b.lie&&b.lie[0]!=='—'?b.lie:''],['Protagonist arc state',b.arc],['Tension (1–10)',b.tension],['Closing hook',b.hook]].filter(x=>x[1].trim());
     if(sc.length)m+=sc.map(x=>`- ${x[0]}: ${y(x[1])}`).join('\n')+'\n\n';
     if(b.draft.trim())m+=`${b.draft.trim()}\n\n`;
   });
@@ -1124,6 +1247,7 @@ document.addEventListener('input',e=>{
   const p=e.target.dataset&&e.target.dataset.p;if(!p)return;
   pathSet(p,e.target.value);save();if(e.target.tagName==='TEXTAREA')grow(e.target);
   const parts=p.split('.');
+  if(parts[0]==='beats'&&parts[2]==='tension'){const t=document.querySelector(`[data-tv="${parts[1]}"]`);if(t)t.textContent=e.target.value}
   if(parts[0]==='beats'&&parts[2]==='draft'){
     const tn=totalWords();if(tn>LAST)S.log[today()]=(S.log[today()]||0)+(tn-LAST);LAST=tn;
     document.querySelectorAll('[data-goal]').forEach(x=>x.textContent=goalText());
@@ -1136,7 +1260,7 @@ document.addEventListener('change',e=>{
   const p=e.target.dataset&&e.target.dataset.p;
   if(e.target.dataset&&e.target.dataset.act==='sendidea'){const n=S.ideas.find(x=>x.id===e.target.dataset.v),b=beatById(e.target.value);if(n&&b){b.note=(b.note?b.note+'\n':'')+n.text;n.done=true;save();render();toast('Sent to '+beatLabel(b))}return}
   if(e.target.dataset&&e.target.dataset.act==='togInc'){const r=S.reviews.find(x=>x.id===e.target.dataset.v);if(r){r.include=e.target.checked;save()}return}
-  if(p&&(/^crumbs\..*\.(plant|payoff)$/.test(p)||p==='spark.scope'||p==='spark.target'||p==='ui.rkind'||p==='ui.rtone'))render();
+  if(p&&(/^crumbs\..*\.(plant|payoff)$/.test(p)||p==='spark.scope'||p==='spark.target'||p==='ui.struct'||p==='spark.deadline'||p==='ui.rkind'||p==='ui.rtone'))render();
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){S.ui.open[d.dataset.d]=d.open;save()}},true);
 $('#file').addEventListener('change',e=>{
@@ -1223,6 +1347,16 @@ document.addEventListener('click',e=>{
     case'exportMd':download(slug()+'.md',toMarkdown());return;
     case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2));return;
     case'load':$('#file').click();return;
+    case'aiwrite':runWrite(v);return;
+    case'aiuse':{const b=beatById(S.beatId);if(b&&AIOUT){if(b.draft.trim())b.snaps.unshift({id:uid(),t:Date.now(),text:b.draft});b.snaps=b.snaps.slice(0,8);b.draft=AIOUT.text.trim();LAST=totalWords();AIOUT=null;toast('Draft replaced. The old version is in Snapshots.')}break}
+    case'aiappend':{const b=beatById(S.beatId);if(b&&AIOUT){b.draft=(b.draft.trim()?b.draft.trim()+'\n\n':'')+AIOUT.text.trim();LAST=totalWords();AIOUT=null}break}
+    case'aidiscard':AIOUT=null;break;
+    case'aicopy':if(AIOUT)copyBox('Claude’s suggestion',AIOUT.text,'');return;
+    case'snap':{const b=beatById(v);if(b&&b.draft.trim()){b.snaps.unshift({id:uid(),t:Date.now(),text:b.draft});b.snaps=b.snaps.slice(0,8);toast('Snapshot saved')}break}
+    case'restoresnap':{const b=beatById(S.beatId),sn=b&&b.snaps.find(x=>x.id===v);if(sn){const keep=b.snaps.filter(x=>x.id!==v);if(b.draft.trim()&&b.draft!==sn.text)keep.unshift({id:uid(),t:Date.now(),text:b.draft});b.draft=sn.text;b.snaps=keep.slice(0,8);LAST=totalWords();toast('Snapshot restored')}break}
+    case'delsnap':{const b=beatById(S.beatId);if(b)b.snaps=b.snaps.filter(x=>x.id!==v);break}
+    case'addrel':{const a=$('#rela').value,c=$('#relb').value;if(a&&c&&a!==c)S.rels.push({id:uid(),a,b:c,type:$('#relt').value,note:$('#reln').value.trim()});else toast('Pick two different characters');break}
+    case'delrel':S.rels=S.rels.filter(x=>x.id!==v);break;
     default:return;
   }
   ensure(S);save();render();
