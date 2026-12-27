@@ -753,6 +753,7 @@ function mapView(){
    <p class="hint">${kid()?'Follow the path! Tap a stop to work on it. Green stops are finished.':'Click a stop to open its workbench (plan, scene sheet, draft, clues). Solid green path = drafted to its word recommendation; dotted arcs link each breadcrumb’s plant to its payoff.'}</p>
    <div class="prog"><i style="width:${pct}%"></i></div><div class="hint"><b>${covered}/${nodes.length}</b> stops covered · ${S.crumbs.filter(c=>crumbState(c)==='ok').length}/${S.crumbs.length} breadcrumbs paid off${here>=0?` · 📍 next: <b>${esc(nodes[here].label)}</b>`:' · 🎉 every stop is covered!'}</div>
    <div class="row noprint" style="margin:10px 0"><button class="primary big" data-act="continue">▶ ${kid()?'Keep going':'Continue'}: ${esc((here>=0?nodes[here]:nodes[nodes.length-1]).label)}</button></div>
+   ${S.imported&&!S.imported.filled?`<div class="tip noprint"><span>📖 <b>Imported manuscript.</b> Chapters, first-pass summaries and likely characters are filled in. Let Claude read it and fill the premise, theme, cast wants and needs, scene details and clues.</span><button class="small primary" data-act="fillai" ${RUN?'disabled':''}>${RUN?'Reading…':'✨ Fill the planner'}</button></div>`:''}
    ${S.ui.tip?`<div class="tip noprint"><span>👋 <b>Tip:</b> click any stop on the map to work on it. Use <b>Continue</b> whenever you are not sure what is next.</span><button class="small ghost" data-act="hidetip">Got it</button></div>`:''}
    <div class="card noprint"><span data-goal>${goalText()}</span>${deadlineText()}<div class="prog"><i data-goalbar style="width:${gp}%"></i></div><label style="display:inline">Daily goal (words)</label> <input data-p="ui.goal" value="${esc(S.ui.goal)}" placeholder="${goal()}" style="width:90px;display:inline-block"></div>
    <div class="board" style="height:${H}px">${deco}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${html}${flag}</div>
@@ -1464,14 +1465,59 @@ function buildImported(title,author,desc,chapters){
   o.beats=chapters.map((c,i)=>({id:uid(),key:keys[i],note:c.title,draft:c.text}));
   o.spark.title=title;o.spark.premise=desc||'';o.spark.scope=total<1000?'Flash fiction':total<7500?'Short story':total<17500?'Novelette':total<40000?'Novella':'Novel';
   o.spark.target=String(Math.max(100,Math.round(total/100)*100));
-  o.cast[0].name='';
-  if(author)o.spark.logline='';
-  o.beatId=o.beats[0].id;o.imported={author,chapters:n,words:total};
+  o.beats.forEach(b=>{const body=b.draft.replace(/^##.*$/gm,'').replace(/\*\s\*\s\*/g,' ');const sent=(body.match(/[^.!?]+[.!?]+["”']?/g)||[]).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>5);b.note=(b.note+'. '+sent.slice(0,2).join(' ')).slice(0,330)});
+  const STOP=new Set('The And But For Not She His Her They Then There That This With When What Where Who Why How You Your Our Their Its Some Nothing Everything Someone Nobody One Two Three Four Five Six Part Ireland Irish Greek Spain Greece Spanish But However Still Now Yes Fifty Thirty Forty'.split(' '));
+  const all=chapters.map(c=>c.text).join('\n'),cnt={};
+  (all.match(/\b[A-ZÉÁÍÓÚ][a-zéáíóú]{2,}\b/g)||[]).forEach(w=>{if(!STOP.has(w))cnt[w]=(cnt[w]||0)+1});
+  const proper=w=>!new RegExp('\\b'+w.toLowerCase()+'\\b').test(all);
+  const top=Object.entries(cnt).filter(x=>x[1]>=8&&proper(x[0])&&!/s$/.test(x[0])).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+  o.cast=top.map((nm,i)=>({id:uid(),role:i===0?'hero':'ally',name:nm,trait:'',flaw:'',want:'',need:'',voice:'',relation:''}));
+  if(!o.cast.length)o.cast=[{id:uid(),role:'hero',name:'',trait:'',flaw:'',want:'',need:'',voice:'',relation:''}];
+  o.beatId=o.beats[0].id;o.imported={author,chapters:n,words:total,filled:false};
   return ensure(o);
+}
+function fillPrompt(){
+  const ch=S.beats.map((b,i)=>`### Chapter ${i+1}: ${b.note.split('. ')[0]}\n${b.draft.slice(0,1700)}${b.draft.length>2300?'\n[…]\n'+b.draft.slice(-600):''}`).join('\n\n');
+  return `You are helping an author organise an existing manuscript into a story planner. Read the chapters below (long chapters are shortened) and return ONLY one JSON object, no commentary, with exactly these keys:
+{"premise":"one sentence: who wants what against what obstacle","theme":"the central idea in one sentence","stakes":"what is lost if they fail","genre":"one of: ${GENRES.join(', ')}","pov":"e.g. third person limited","tense":"past or present","tone":"a few words",
+"cast":[{"name":"","role":"hero|ally|foe|wild","want":"external goal","need":"internal growth","trait":"","flaw":"","voice":"how they speak"}],
+"beats":[{"summary":"1-2 sentences of what happens","stakes":"","goal":"","conflict":"","outcome":"Yes|No|Yes, but…|No, and furthermore…","hook":"how the chapter ends"}],
+"clues":[{"text":"a concrete detail planted early that pays off later","plant":1,"payoff":3}]}
+Rules: "beats" must have exactly ${S.beats.length} entries, one per chapter in order. "plant" and "payoff" are chapter numbers (1-${S.beats.length}). Up to 8 cast members and 6 clues. Only include clues that really appear in the text. If a chapter stands alone, say so in its summary. Use "" when unknown; never invent.
+
+TITLE: ${S.spark.title}
+
+${ch}`;
+}
+async function fillFromDraft(){
+  if(!AI){copyBox('Prompt for Claude',fillPrompt(),'Paste this into a Claude chat. It returns JSON describing the premise, cast, beats and clues. Inside Claude, the button fills the planner for you.');return}
+  if(RUN)return;RUN=true;toast('Claude is reading your manuscript…');render();
+  try{
+    const r=await AI(fillPrompt(),{modelTier:'default',cache:false});
+    const m=r.text.match(/\{[\s\S]*\}/);if(!m)throw new Error('No JSON in reply');
+    const j=JSON.parse(m[0]),sp=S.spark,put=(o,k,v)=>{if(v&&typeof v==='string'&&!String(o[k]||'').trim())o[k]=v};
+    ['premise','theme','stakes','pov','tense','tone'].forEach(k=>put(sp,k,j[k]));
+    if(GENRES.includes(j.genre))sp.genre=j.genre;
+    if(Array.isArray(j.cast)&&j.cast.length){
+      const keep=S.cast.filter(c=>c.name.trim()&&j.cast.some(x=>(x.name||'').toLowerCase()===c.name.toLowerCase()));
+      const cast=[];const used={};
+      j.cast.slice(0,8).forEach(x=>{const nm=(x.name||'').trim();if(!nm)return;let role=ROLES[x.role]?x.role:'ally';if(used[role]>=ROLES[role].max)role='ally';if(used[role]>=ROLES[role].max)return;used[role]=(used[role]||0)+1;
+        cast.push({id:uid(),role,name:nm,trait:x.trait||'',flaw:x.flaw||'',want:x.want||'',need:x.need||'',voice:x.voice||'',relation:''})});
+      if(cast.length){if(!cast.some(c=>c.role==='hero'))cast[0].role='hero';S.cast=cast}
+    }
+    if(Array.isArray(j.beats))S.beats.forEach((b,i)=>{const x=j.beats[i];if(!x)return;
+      if(x.summary)b.note=b.note.split('. ')[0]+'. '+x.summary;
+      ['stakes','goal','conflict','hook'].forEach(k=>{if(x[k])b[k]=x[k]});if(OUTCOMES.includes(x.outcome))b.outcome=x.outcome});
+    if(Array.isArray(j.clues)){S.crumbs=S.crumbs.filter(c=>c.text.trim());
+      j.clues.slice(0,6).forEach(c=>{const a=S.beats[(+c.plant||0)-1],b=S.beats[(+c.payoff||0)-1];if(c.text)S.crumbs.push({id:uid(),text:c.text,plant:a?a.id:'',payoff:b&&b!==a?b.id:'',type:'',why:'',how:''})})}
+    if(S.imported)S.imported.filled=true;ensure(S);save();toast('Planner filled from your draft. Check and edit anything.');
+  }catch(e){toast(e&&e.code==='not_granted'?'Permission to use Claude was not granted':'Could not fill the planner: '+(e&&e.message||'error'))}
+  RUN=false;render();
 }
 function adoptImported(o){
   writeStory();S=o;S.started=true;S.view='map';LAST=totalWords();writeStory();render();
-  toast(`Imported “${S.spark.title}”: ${S.beats.length} chapters, ${fmt(totalWords())} words. Your previous story is saved in the Library.`);
+  toast(`Imported “${S.spark.title}”: ${S.beats.length} chapters, ${fmt(totalWords())} words, with a first-pass cast and summaries.`);
+  if(AI)setTimeout(fillFromDraft,600);
 }
 function importText(txt,name){
   try{
@@ -1612,6 +1658,7 @@ document.addEventListener('click',e=>{
     case'exportMd':download(slug()+'.md',toMarkdown());return;
     case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2));return;
     case'load':$('#file').click();return;
+    case'fillai':fillFromDraft();return;
     case'gridview':S.view='grid';scroll();break;
     case'gtab':S.ui.gtab=v;break;
     case'zoom':S.ui.zoom=v;break;
@@ -1651,7 +1698,7 @@ if(window.claude&&window.claude.use){
 }
 
 /* test hooks */
-window.__sb={epubToStory,adoptImported,entities,hitCount,gridView,get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
+window.__sb={fillFromDraft,fillPrompt,epubToStory,adoptImported,entities,hitCount,gridView,get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
 render();
 })();
 </script>
