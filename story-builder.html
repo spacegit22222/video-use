@@ -196,6 +196,32 @@ body[data-theme="sepia"]{--bg:#f4ecda;--card:#faf4e4;--ink:#43362a;--muted:#8a7a
 .here-flag{filter:saturate(.8)}
 .node .mini button{min-height:28px!important;padding:3px 10px;font-size:.78em}
 [data-mode="kids"] .node .mini{display:none}
+/* docked layout, grid */
+.dock{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;gap:22px;align-items:start}
+.dock.nol{grid-template-columns:minmax(0,1fr) 250px}.dock.nor{grid-template-columns:210px minmax(0,1fr)}.dock.nol.nor{grid-template-columns:minmax(0,1fr)}
+.dock.nol .dl,.dock.nor .dr{display:none}
+.dock aside{position:sticky;top:112px;max-height:calc(100vh - 130px);overflow:auto;font-size:.88em;padding:2px 2px 20px}
+.dh{font-size:.72em;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px}
+.orow{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:none;background:transparent;border-radius:10px;padding:6px 10px;min-height:32px;color:var(--ink);font-weight:400;font-size:.95em}
+.orow:hover{background:var(--soft)}.orow.on{background:var(--soft);font-weight:600}
+.sd{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid var(--line);background:transparent}.sd.done{background:var(--ok);border-color:var(--ok)}.sd.part{background:color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.dc1{background:var(--soft);border-radius:12px;padding:9px 12px;margin:6px 0;line-height:1.45}
+.dockbtn{display:none;padding:2px 9px}
+@media(min-width:1100px){.dockbtn{display:inline-block}body.docked main{max-width:1380px}}
+@media(max-width:1099px){.dock,.dock.nol,.dock.nor{display:block}.dock aside{display:none}}
+.gscroll{overflow-x:auto;padding-bottom:10px}
+.ggrid{display:grid;gap:8px;min-width:max-content;width:100%}
+.gh{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:.88em}
+.gcorner{color:var(--muted);font-weight:600}
+.ginp{border:none!important;background:transparent!important;font-weight:600;padding:4px!important;box-shadow:none!important}
+.gl{padding:4px 2px;position:sticky;left:0;background:var(--bg);z-index:1}.gname{text-align:left;border:none;background:transparent;padding:4px 6px;font-weight:600;color:var(--ink);border-radius:8px}.gname:hover{background:var(--soft)}
+.gc{position:relative;background:var(--card);border:1px dashed var(--line);border-radius:12px;min-height:44px}
+.gc textarea{border:none;border-radius:10px;padding:8px 10px 8px 22px;font-size:.88em;background:transparent!important;min-height:56px;overflow:auto!important}
+.gc.over{background:var(--soft);border-style:solid;border-color:var(--accent)}
+.grip{position:absolute;left:4px;top:6px;cursor:grab;z-index:2;font-size:1em;line-height:1}
+.gdot{display:flex;align-items:center;justify-content:center;min-height:38px}
+.dot{width:20px;height:20px;border-radius:50%;cursor:grab;display:block;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.mdot{display:inline-flex;align-items:center;justify-content:center;width:var(--s);height:var(--s);border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.72em;font-weight:600;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{
   body{background:#fff}header.top,.trail,.nav,.noprint,#toast{display:none!important}
@@ -283,11 +309,12 @@ const fmt=n=>Number(n).toLocaleString('en-US');
 /* ---------- state ---------- */
 function ensure(o){
   const D=(t,d)=>{for(const k in d)if(t[k]===undefined)t[k]=d[k]};
-  D(o,{id:uid(),view:'map',reviews:[],ui:{},beatId:'',checks:{},crumbs:[],log:{},sketches:[],codex:[],ideas:[],coverId:'',rels:[]});
-  D(o.ui,{open:{},tab:'plan',rkind:'dev',rtone:'candid',rfocus:'',theme:'light',focus:false,goal:'',q:'',ct:'all',fly:'',tip:true,struct:'None'});
+  D(o,{id:uid(),view:'map',reviews:[],ui:{},beatId:'',checks:{},crumbs:[],log:{},sketches:[],codex:[],ideas:[],coverId:'',rels:[],lines:[]});
+  D(o.ui,{open:{},tab:'plan',rkind:'dev',rtone:'candid',rfocus:'',theme:'light',focus:false,goal:'',q:'',ct:'all',fly:'',tip:true,struct:'None',zoom:'M',gtab:'grid',sideL:true,sideR:true,delLine:''});
   D(o.spark,{sample:'',deadline:'',value:'',theme:'',question:'',stakes:'',ending:'',setting:'',pov:'',tense:'',tone:'',comps:''});
   o.cast.forEach(c=>D(c,{arcType:'',arcStart:'',arcMid:'',arcTrigger:'',arcEnd:'',truth:'',age:'',look:'',backstory:'',wound:'',lie:'',fear:'',secret:'',speech:''}));
-  o.beats.forEach(b=>D(b,{tension:'',snaps:[],lie:'',arc:'',stakes:'',emoStart:'',emoEnd:'',pov:'',setting:'',goal:'',conflict:'',outcome:'',hook:''}));
+  o.cast.forEach(c=>D(c,{aliases:''}));o.codex.forEach(c=>D(c,{aliases:''}));
+  o.beats.forEach(b=>D(b,{cells:{},key5:'',tension:'',snaps:[],lie:'',arc:'',stakes:'',emoStart:'',emoEnd:'',pov:'',setting:'',goal:'',conflict:'',outcome:'',hook:''}));
   o.crumbs.forEach(c=>D(c,{type:'',why:'',how:''}));
   return o;
 }
@@ -346,7 +373,7 @@ function crumbState(c){
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 function pathSet(path,val){
   const p=path.split('.');
-  if(['cast','beats','crumbs','ideas','codex','sketches','rels'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o)o[p[2]]=val}
+  if(['cast','beats','crumbs','ideas','codex','sketches','rels','lines'].includes(p[0])){const o=S[p[0]].find(x=>x.id===p[1]);if(o){if(p[2]==='cells')o.cells[p[3]]=val;else o[p[2]]=val}}
   else if(p.length===2)S[p[0]][p[1]]=val;
 }
 
@@ -383,6 +410,7 @@ function gaps(){
   else if(!foe.want.trim())add('med',`${foe.name}: what do they want, and why do they believe they are right?`,{step:1,f:`cast.${foe.id}.want`});
   if(!S.cast.some(c=>c.role==='ally'&&c.name.trim()))add('low','No ally yet. Someone for the protagonist to talk to?',{step:1});
   if(!S.cast.some(c=>c.role==='wild'&&c.name.trim()))add('low','No mentor / wildcard yet.',{step:1});
+  S.lines.forEach(l=>{const n=S.beats.filter(b=>(b.cells[l.id]||'').trim()).length;if(n===1)add('low',`Plotline “${l.name}” has only one card. Add where it continues or resolves.`,{view:'grid'})});
   if(S.cast.filter(c=>c.name.trim()).length>=3&&!S.rels.length)add('low','Map how your characters relate to each other (relationship web).',{step:1});
   S.beats.forEach(b=>{const L=beatLabel(b),has=b.note.trim()||b.draft.trim(),pc=pace(b);
     if(!has)add(b.key==='one'||b.key==='until'?'high':'med',`Outline “${L}”: ${BEAT[b.key].adult}`,{beat:b.id,tab:'plan',f:`beats.${b.id}.note`});
@@ -414,6 +442,8 @@ const STRUCTS={
  "Hero's Journey":{catalyst:10,finale:80,phases:[['Ordinary world',0,8],['Call to adventure',8,12],['Refusal',12,17],['Meeting the mentor',17,22],['Crossing the threshold',22,27],['Tests, allies, enemies',27,50],['Approach',50,62],['Ordeal',62,70],['Reward',70,75],['The road back',75,85],['Resurrection',85,95],['Return with the elixir',95,100]]}
 };
 const RELTYPES=[['family','Family','#8d6e63'],['ally','Friend / ally','#2f9e44'],['foe','Rival / enemy','#e03131'],['love','Romance','#d6336c'],['mentor','Mentor','#1971c2'],['secret','Secret link','#7048e8']];
+const LINE_COLORS=['#74ace4','#d49a3c','#549c94','#c2674a','#8c6fb5','#84a84c'];
+const KEY5=['Inciting incident','Plot point 1','Midpoint','Plot point 2','Climax'];
 const LIE_STAGES=['— stage —','Lie intact','Lie challenged','Doubling down','Crisis / lowest point','Truth accepted','Truth lived out'];
 const ARC_TYPES=['— arc type —','Positive change','Fall / tragedy','Flat (tests their belief)','Corruption','Redemption','Disillusionment'];
 const STOP=new Set('the and that was for with his her had you not but she they them this have from were their what which would there when been will into then than your said him out about over just like one all can could more some very only also back after down even still its our how who did does too any off while where being those these because through before again such here other must each both much many once away only another around'.split(' '));
@@ -622,7 +652,7 @@ function render(){
   GAPS=S.started&&!kid()?gaps():[];
   const app=$('#app');
   if(!S.started){app.innerHTML=welcome();$('#nav').innerHTML='';return}
-  let v=S.view||'map';if(kid()&&['beat','gaps','editor','craft'].includes(v))v='map';
+  let v=S.view||'map';if(kid()&&['beat','gaps','editor','craft','grid'].includes(v))v='map';
   if(v==='map')app.innerHTML=mapView();
   else if(v==='beat')app.innerHTML=S.ui.focus?focusView():beatView();
   else if(v==='codex')app.innerHTML=codexView();
@@ -632,6 +662,7 @@ function render(){
   else if(v==='gaps')app.innerHTML=gapsView();
   else if(v==='editor')app.innerHTML=editorView();
   else if(v==='craft')app.innerHTML=craftView();
+  else if(v==='grid')app.innerHTML=gridView();
   else{
     const t=STEPS[M()];
     const trail=`<div class="trail noprint"><button data-act="map">🗺 Map</button>${t.map((n,i)=>`<button data-act="step" data-v="${i}" class="${i===S.step?'on':i<S.step?'done':''}">${n}</button>`).join('')}</div>`;
@@ -640,6 +671,8 @@ function render(){
     app.innerHTML=trail+body+nav;
   }
   const foc=v==='beat'&&S.ui.focus;document.body.classList.toggle('focus',!!foc);
+  const dock=!kid()&&!foc;document.body.classList.toggle('docked',dock&&(S.ui.sideL||S.ui.sideR));
+  if(dock&&(S.ui.sideL||S.ui.sideR))app.innerHTML=`<div class="dock ${S.ui.sideL?'':'nol'} ${S.ui.sideR?'':'nor'}"><aside class="dl noprint">${dockLeft()}</aside><div class="dc">${app.innerHTML}</div><aside class="dr noprint">${dockRight()}</aside></div>`;
   $('#nav').innerHTML=foc?'':toolbar();
   document.querySelectorAll('#app textarea[data-p]').forEach(grow);
   if(pendingFocus){const el=document.querySelector(`[data-p="${pendingFocus}"]`);pendingFocus=null;
@@ -758,7 +791,7 @@ function stepCast(){
   const adds=Object.entries(ROLES).map(([r,d])=>`<button class="small" data-act="addCast" data-v="${r}" ${count(r)>=d.max?'disabled':''}>+ ${d[M()]} (${count(r)}/${d.max})</button>`).join(' ');
   const names=S.cast.filter(c=>c.name.trim()).map(c=>`<option value="${esc(c.name)}">`).join('');
   const cards=S.cast.map(c=>{const p=`cast.${c.id}.`,hero=c.role==='hero';return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${ROLES[c.role][M()]}</span><button class="ghost small" data-act="delCast" data-v="${c.id}">Remove</button></div>
-   ${fld(p+'name','Name',c.name,{req:!kid()&&(hero||c.role==='foe')})}
+   ${fld(p+'name','Name',c.name,{req:!kid()&&(hero||c.role==='foe')})}${kid()?'':fld(p+'aliases','Also called (nicknames, titles; comma separated)',c.aliases)}
    ${kid()?fld(p+'trait','Superpower / best trait',c.trait)+fld(p+'flaw','Funny flaw',c.flaw)+fld(p+'want','One thing they want',c.want)
    :fld(p+'want','Want (external goal)',c.want,{req:hero||c.role==='foe'})+fld(p+'need','Need (internal flaw / growth)',c.need,{req:hero})+fld(p+'trait','Strength / key trait',c.trait)+fld(p+'flaw','Flaw',c.flaw)+fld(p+'voice','Voice / quirk',c.voice)+fld(p+'relation','Relationship to protagonist',c.relation)
    +dd('a-'+c.id,'📈 Character arc',sel(p+'arcType','Arc type',c.arcType||ARC_TYPES[0],ARC_TYPES)+fld(p+'arcStart','Who are they at the start?',c.arcStart,{req:hero,area:1})+fld(p+'lie','Lie they believe',c.lie)+fld(p+'arcTrigger','What forces change (the moment of truth)?',c.arcTrigger,{area:1})+fld(p+'arcMid','Midpoint shift / false victory',c.arcMid,{area:1})+fld(p+'truth','Truth they must accept',c.truth)+fld(p+'arcEnd','Who are they at the end?',c.arcEnd,{req:hero,area:1}),hero)
@@ -833,6 +866,70 @@ function stepReview(){
    <div class="preview">${esc(storyText())}</div>`;
 }
 
+/* ---------- plot grid & matrix ---------- */
+function seedLines(){if(S.lines.length)return;S.lines=[['Main plot',0],['Subplot',1],['Character arc',2]].map(([name,i])=>({id:uid(),name,color:LINE_COLORS[i]}))}
+function gridView(){
+  seedLines();
+  const tab=S.ui.gtab||'grid',z=S.ui.zoom||'M';
+  const head=`<h2>🧱 Plot grid</h2><p class="hint">Scenes run down, plotlines run across. Write a short card in any cell, drag a card by its handle to swap cells, and zoom out to see the whole book as dots. The same scenes feed the outline, the matrix and the charts.</p>
+   <div class="row noprint" style="justify-content:space-between;margin:8px 0"><span class="seg"><button class="${tab==='grid'?'on':''}" data-act="gtab" data-v="grid">Grid</button><button class="${tab==='matrix'?'on':''}" data-act="gtab" data-v="matrix">Matrix</button></span>
+   ${tab==='grid'?`<span class="row"><span class="hint" style="margin:0">Zoom</span><span class="seg">${[['S','Dots'],['M','Cards'],['L','Detail']].map(([k,l])=>`<button class="${z===k?'on':''}" data-act="zoom" data-v="${k}">${l}</button>`).join('')}</span></span>`:''}</div>`;
+  return head+(tab==='grid'?gridTable(z):matrixTable());
+}
+function gridTable(z){
+  const L=S.lines,cols=`${z==='S'?'130px':'150px'} ${L.map(()=>z==='S'?'minmax(64px,1fr)':z==='L'?'minmax(230px,1fr)':'minmax(150px,1fr)').join(' ')} 44px`;
+  const hd=`<div class="gh gcorner">Scene</div>`+L.map(l=>`<div class="gh" style="border-top:4px solid ${l.color}"><input class="ginp" data-p="lines.${l.id}.name" value="${esc(l.name)}" aria-label="Plotline name"><button class="small ghost" data-act="delline" data-v="${l.id}" title="Remove plotline">${S.ui.delLine===l.id?'Sure?':'✕'}</button></div>`).join('')+`<div class="gh"><button class="small" data-act="addline" title="Add plotline">+</button></div>`;
+  const rows=S.beats.map((b,i)=>{
+    const w=words(b.draft),pc=pace(b);
+    const lab=`<div class="gl"><button class="ghost gname" data-act="openbeat" data-v="${b.id}" data-tab="plan">${EMO[b.key]} ${i+1}. ${esc(beatLabel(b))}</button>${z!=='S'?`<div class="hint" style="margin:0">${w?fmt(w)+' / ~'+fmt(pc.rec)+' words':'not drafted'}${b.key5?' · ⭐ '+esc(b.key5):''}</div>`:''}</div>`;
+    const cells=L.map(l=>{
+      const t=(b.cells&&b.cells[l.id])||'';
+      if(z==='S')return `<div class="gc gdot" data-drop="${b.id}|${l.id}">${t?`<span class="dot" draggable="true" data-drag="${b.id}|${l.id}" data-act="dotzoom" style="background:${l.color}" title="${esc(t)}"></span>`:''}</div>`;
+      return `<div class="gc" data-drop="${b.id}|${l.id}">${t?`<span class="grip" draggable="true" data-drag="${b.id}|${l.id}" title="Drag to swap" style="color:${l.color}">⠿</span>`:''}<textarea data-p="beats.${b.id}.cells.${l.id}" placeholder="+" style="min-height:${z==='L'?120:56}px;border-left:3px solid ${t?l.color:'transparent'}">${esc(t)}</textarea></div>`}).join('');
+    return lab+cells+`<div class="gc"></div>`}).join('');
+  const sum=L.map(l=>S.beats.filter(b=>(b.cells[l.id]||'').trim()).length);
+  const foot=`<div class="gl hint">Cards per line</div>`+L.map((l,i)=>`<div class="gc hint" style="text-align:center">${sum[i]} / ${S.beats.length}</div>`).join('')+'<div></div>';
+  return `<div class="gscroll"><div class="ggrid" style="grid-template-columns:${cols}">${hd}${rows}${foot}</div></div>`;
+}
+function matrixTable(){
+  const en=entities();
+  if(!en.length)return `<div class="card"><p class="hint">Name some characters or add World entries first. The matrix shows which scenes mention each one, using their names and aliases.</p></div>`;
+  const tot=b=>en.map(e=>hitCount(b,e));
+  const data=S.beats.map(b=>tot(b));
+  const cols=`170px ${en.map(()=>'minmax(70px,1fr)').join(' ')}`;
+  const hd=`<div class="gh gcorner">Scene</div>`+en.map(e=>`<div class="gh" title="${esc(e.names.join(', '))}"><b>${esc(e.name)}</b><div class="hint" style="margin:0;font-size:.75em">${esc(e.tag)}</div>${e.aliases.length?`<div class="hint" style="margin:0;font-size:.72em">aka ${esc(e.aliases.join(', '))}</div>`:''}</div>`).join('');
+  const rows=S.beats.map((b,i)=>`<div class="gl"><button class="ghost gname" data-act="openbeat" data-v="${b.id}" data-tab="plan">${EMO[b.key]} ${i+1}. ${esc(beatLabel(b))}</button></div>`+en.map((e,j)=>{const n=data[i][j];return `<div class="gc gdot">${n?`<span class="mdot" style="--s:${Math.min(26,12+n*3)}px" data-act="openbeat" data-v="${b.id}" data-tab="draft" title="${n} mention${n>1?'s':''}">${n}</span>`:''}</div>`}).join('')).join('');
+  const foot=`<div class="gl hint">Appears in</div>`+en.map((e,j)=>{const k=data.filter(r=>r[j]>0).length;return `<div class="gc hint" style="text-align:center;${k?'':'color:var(--warn)'}">${k} / ${S.beats.length}${k?'':'<br>not yet'}</div>`}).join('');
+  return `<div class="gscroll"><div class="ggrid" style="grid-template-columns:${cols}">${hd}${rows}${foot}</div></div><p class="hint">A dot means the name or an alias appears in that scene’s draft, summary, goal or conflict. Click a dot to open the draft. Add aliases on the Cast step or in a World entry.</p>`;
+}
+/* ---------- docked side panels ---------- */
+function dockLeft(){
+  const n=mapNodes(),tw=totalWords(),tg=targetWords(),cur=S.view==='beat'?S.beatId:null;
+  const rows=n.map(x=>{const act=x.beat?`data-act="openbeat" data-v="${x.beat}" data-tab="plan"`:`data-act="goto" data-step="${x.step}"`;
+    return `<button class="orow ${x.beat&&x.beat===cur?'on':''}" ${act}><i class="sd ${x.st}"></i><span>${x.em} ${esc(x.label)}</span></button>`}).join('');
+  return `<div class="dh">Outline</div>${rows}<div class="dh" style="margin-top:14px">Progress</div><div class="prog"><i style="width:${Math.min(100,Math.round(tw/Math.max(1,tg)*100))}%"></i></div><div class="hint">${fmt(tw)} / ${fmt(tg)} words</div>${deadlineText()}`;
+}
+function dockRight(){
+  const b=S.view==='beat'?beatById(S.beatId):null,sp=S.spark;
+  const hero=S.cast.find(c=>c.role==='hero');
+  let h=`<div class="dh">${b?'Context for this scene':'Story at a glance'}</div>`;
+  if(sp.premise)h+=`<div class="dc1"><b>Premise</b><br>${esc(sp.premise)}</div>`;
+  if(sp.theme)h+=`<div class="dc1"><b>Theme</b><br>${esc(sp.theme)}</div>`;
+  if(hero&&hero.name)h+=`<div class="dc1"><b>${esc(hero.name)}</b><br>${hero.want?'Wants: '+esc(hero.want)+'<br>':''}${hero.need?'Needs: '+esc(hero.need)+'<br>':''}${hero.lie?'Believes: '+esc(hero.lie):''}</div>`;
+  if(b){
+    const m=mentions(b);
+    if(m.length)h+=`<div class="dh" style="margin-top:12px">In this scene</div>`+m.map(x=>`<div class="dc1"><b>${esc(x.name)}</b> <span class="tag">${esc(x.tag)}</span><br>${esc(x.info)}</div>`).join('');
+    const cl=S.crumbs.filter(c=>c.plant===b.id||c.payoff===b.id);
+    if(cl.length)h+=`<div class="dh" style="margin-top:12px">Clues here</div>`+cl.map(c=>`<div class="dc1">${c.plant===b.id?'🌱 plant':'🎯 pay off'}: ${esc(c.text)}</div>`).join('');
+    const cells=S.lines.map(l=>b.cells[l.id]?`<div class="dc1" style="border-left:3px solid ${l.color}"><b>${esc(l.name)}</b><br>${esc(b.cells[l.id])}</div>`:'').join('');
+    if(cells)h+=`<div class="dh" style="margin-top:12px">Plotlines</div>`+cells;
+  }else{
+    const g=GAPS.slice(0,4);
+    if(g.length)h+=`<div class="dh" style="margin-top:12px">Next gaps</div>`+g.map(x=>`<div class="dc1">${esc(x.text)}</div>`).join('');
+  }
+  return h;
+}
+
 /* ---------- structure overlay, tension, relationships ---------- */
 function structHtml(){
   const sel0=`<div class="noprint">${sel('ui.struct','Structure overlay',S.ui.struct||'None',['None',...Object.keys(STRUCTS)])}</div>`;
@@ -855,12 +952,12 @@ function tensionHtml(){
   const n=S.beats.length,X=i=>50+(n>1?i*(520/(n-1)):260),Y=t=>150-(t-1)*14;
   const pts=S.beats.map((b,i)=>[i,parseInt(b.tension)||0]).filter(([,t])=>t>0);
   const ideal=S.beats.map((b,i)=>X(i)+','+Y(3+6*Math.pow(i/Math.max(1,n-1),1.2))).join(' ');
-  return `<div class="card"><h2>🎢 Tension curve</h2><p class="hint">Rate each beat’s tension 1–10 in its Plan tab. The dotted line is a typical rising shape; the climax should be the peak.</p>
+  return `<div class="card"><h2>🎢 Story arc &amp; tension</h2><p class="hint">Rate each beat’s tension 1–10 and tag up to five key scenes (gold) in its Plan tab. The dotted line is a typical rising shape; the climax should be the peak. Tagged: ${S.beats.filter(b=>b.key5).length}/5. <button class="small noprint" data-act="suggestkeys">Suggest tags</button></p>
    <svg viewBox="0 0 600 180" style="width:100%;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)">
    ${[1,5,10].map(t=>`<line x1="40" x2="590" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-dasharray="3 5"/><text x="10" y="${Y(t)+3}" font-size="9" fill="var(--muted)">${t}</text>`).join('')}
    <polyline fill="none" stroke="var(--muted)" stroke-dasharray="4 5" points="${ideal}"/>
    ${pts.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts.map(([i,t])=>X(i)+','+Y(t)).join(' ')}"/>`:''}
-   ${pts.map(([i,t])=>`<circle cx="${X(i)}" cy="${Y(t)}" r="5" fill="var(--accent)"/>`).join('')}
+   ${pts.map(([i,t])=>S.beats[i].key5?`<circle cx="${X(i)}" cy="${Y(t)}" r="8" fill="#d49a3c" stroke="var(--card)" stroke-width="2"/><text x="${X(i)}" y="${Y(t)-13}" font-size="9" text-anchor="middle" fill="var(--ink)">${esc(S.beats[i].key5)}</text>`:`<circle cx="${X(i)}" cy="${Y(t)}" r="5" fill="var(--accent)"/>`).join('')}
    ${S.beats.map((b,i)=>`<text x="${X(i)}" y="172" font-size="10" text-anchor="middle" fill="var(--muted)">${i+1}</text>`).join('')}</svg>
    ${pts.length?'':'<p class="hint">No ratings yet.</p>'}</div>`;
 }
@@ -946,6 +1043,7 @@ function beatView(){
     <div class="grid"><div>${fld(P+'emoStart','Protagonist’s emotional state at the start',b.emoStart)}</div><div>${fld(P+'emoEnd','…and at the end',b.emoEnd)}</div></div>
     <div class="grid"><div>${sel(P+'lie','Arc: where is the protagonist on lie → truth?',b.lie||LIE_STAGES[0],LIE_STAGES)}</div><div>${fld(P+'arc','Arc state in this beat',b.arc,{ph:i>0&&S.beats[i-1].arc?'Previous: '+S.beats[i-1].arc:''})}</div></div>
     <label>Tension in this beat: <b data-tv="${b.id}">${b.tension||'—'}</b> / 10</label><input type="range" min="1" max="10" data-p="${P}tension" value="${b.tension||5}" style="padding:0">
+    <label>Key scene (arc chart)</label><select data-p="${P}key5"><option value="">—</option>${KEY5.map(k=>`<option ${b.key5===k?'selected':''}>${k}</option>`).join('')}</select>
     <label>Scene sketch</label>${sketchStrip('beat',b.id)}`;
   }else if(tab==='scene'){
     const names=S.cast.filter(c=>c.name.trim()).map(c=>`<option value="${esc(c.name)}">`).join('');
@@ -1046,8 +1144,8 @@ const THEMES=['light','dark','sepia'],THEME_ICON={light:'☀️',dark:'🌙',sep
 function toolbar(){
   const v=S.view||'map',b=(act,ic,lb,on,x)=>`<button class="navb ${on?'on':''}" data-act="${act}">${ic} ${lb}${x||''}</button>`;
   let h=b('map','🗺','Map',v==='map')+b('write','✍️','Write',v==='beat'||v==='wizard')+b('codexview','📖',kid()?'World Book':'World',v==='codex')+b('ideasview','💡','Ideas',v==='ideas')+b('sketchview','🎨','Sketchbook',v==='sketchbook');
-  if(!kid())h+=b('gapsview','⚠','Gaps',v==='gaps',GAPS.length?`<span class="bdg">${GAPS.length}</span>`:'')+b('craftview','📊','Craft',v==='craft')+b('editor','🧐','Editor',v==='editor');
-  return h+`<span class="hint goal" data-goal>${goalText()}</span>`;
+  if(!kid())h+=b('gapsview','⚠','Gaps',v==='gaps',GAPS.length?`<span class="bdg">${GAPS.length}</span>`:'')+b('gridview','🧱','Grid',v==='grid')+b('craftview','📊','Craft',v==='craft')+b('editor','🧐','Editor',v==='editor');
+  return h+`<span class="hint goal" data-goal>${goalText()}</span>`+(kid()?'':`<button class="navb dockbtn" data-act="togL" title="Show or hide the outline">◧</button><button class="navb dockbtn" data-act="togR" title="Show or hide the context panel">◨</button>`);
 }
 const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,700)+'px'};
 function nextNode(){const n=mapNodes();return n.find(x=>x.st!=='done')||n[n.length-1]}
@@ -1088,6 +1186,9 @@ function loadSample(mode){
   t.codex=[{id:uid(),type:'place',name:'The Clockwork Museum',notes:'A grand hall of silent machines. The Curator’s workshop hides behind the clock tower.',tags:'museum, setting'}];
   t.ideas=[{id:uid(),text:'What if the fox can talk, but only in clock chimes?',c:0,done:false}];
   t.rels=[{id:uid(),a:t.cast[0].id,b:t.cast[1].id,type:'ally',note:'reluctant partners'},{id:uid(),a:t.cast[0].id,b:t.cast[2].id,type:'foe',note:'rivals over the machines'}];
+  t.lines=[{id:uid(),name:'Main plot',color:LINE_COLORS[0]},{id:uid(),name:'Clues',color:LINE_COLORS[1]},{id:uid(),name:'Maya’s arc',color:LINE_COLORS[2]}];
+  const GR=[['Maya repairs the street’s clocks','','Alone and proud'],['A cracked brass key appears in the workshop','The key','Refuses help from Bramble'],['The fox clock stops at midnight','','Is forced to ask'],['Chase through the clock tower','Key fits the tower door','Trusts Bramble with the plan'],['The mechanism jams; Bramble holds it','Bramble’s fear pays off','Accepts the truth: friends make us stronger'],['The town clock rings again','','Shares the credit']];
+  t.beats.forEach((b,i)=>{(GR[i]||[]).forEach((x,j)=>{if(x)b.cells[t.lines[j].id]=x})});
   t.beats.forEach((b,i)=>{b.tension=['3','3','5','6','8','9'][i]||''});
   return ensure(t);
 }
@@ -1102,13 +1203,20 @@ function focusView(){
 /* ---------- world codex, idea pile, flyout ---------- */
 const CODEX=[['place','📍','Location'],['group','🏛️','Faction / group'],['lore','📜','Lore / history'],['object','🗝️','Object / artifact'],['creature','🐉','Creature'],['magic','✨','Magic / technology'],['event','⏳','Event'],['other','📌','Other']];
 const cx=t=>CODEX.find(c=>c[0]===t)||CODEX[7];
-function mentions(b){
-  const txt=[b.draft,b.note,b.goal,b.conflict].join(' ').toLowerCase(),out=[];
-  const test=n=>n&&n.length>2&&new RegExp('\\b'+reEsc(n.toLowerCase())+'\\b').test(txt);
-  S.cast.forEach(c=>{const f=c.name.trim();if(test(f)||test(f.split(/\s+/)[0]))out.push({id:c.id,name:f,tag:ROLES[c.role][M()],info:[c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice,c.speech].filter(Boolean).join(' · ')||'No details yet.'})});
-  S.codex.forEach(e=>{if(test(e.name.trim()))out.push({id:e.id,name:e.name.trim(),tag:cx(e.type)[1]+' '+cx(e.type)[2],info:e.notes.trim()||'No notes yet.'})});
+function entities(){
+  const al=t=>(t||'').split(',').map(x=>x.trim()).filter(x=>x.length>2);
+  const out=[];
+  S.cast.forEach(c=>{const f=c.name.trim();if(!f)return;out.push({id:c.id,kind:'cast',name:f,names:[f,f.split(/\s+/)[0],...al(c.aliases)],aliases:al(c.aliases),tag:ROLES[c.role][M()],info:[c.trait,c.flaw&&'Flaw: '+c.flaw,c.want&&'Wants: '+c.want,c.need&&'Needs: '+c.need,c.voice,c.speech].filter(Boolean).join(' · ')||'No details yet.'})});
+  S.codex.forEach(e=>{const f=e.name.trim();if(!f)return;out.push({id:e.id,kind:'codex',name:f,names:[f,...al(e.aliases)],aliases:al(e.aliases),tag:cx(e.type)[1]+' '+cx(e.type)[2],info:e.notes.trim()||'No notes yet.'})});
   return out;
 }
+function hitCount(b,en){
+  const txt=[b.draft,b.note,b.goal,b.conflict].join(' ').toLowerCase();let n=0;
+  const seen=new Set();
+  en.names.forEach(nm=>{if(!nm||nm.length<3||seen.has(nm.toLowerCase()))return;seen.add(nm.toLowerCase());const m=txt.match(new RegExp('\\b'+reEsc(nm.toLowerCase())+'\\b','g'));if(m)n+=m.length});
+  return n;
+}
+function mentions(b){return entities().filter(en=>hitCount(b,en)>0)}
 function flyout(b){
   const m=mentions(b);if(!m.length)return '';
   const cur=m.find(x=>x.id===S.ui.fly);
@@ -1118,7 +1226,7 @@ function codexView(){
   const q=(S.ui.q||'').toLowerCase(),ct=S.ui.ct||'all';
   const list=S.codex.filter(e=>(ct==='all'||e.type===ct)&&(!q||(e.name+' '+e.notes+' '+e.tags).toLowerCase().includes(q)));
   const cards=list.map(e=>{const P=`codex.${e.id}.`;return `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">${cx(e.type)[1]} ${cx(e.type)[2]}</span><button class="ghost small" data-act="delcodex" data-v="${e.id}">Remove</button></div>
-    ${fld(P+'name','Name',e.name)}${fld(P+'notes',kid()?'What is it like?':'Description, rules, history',e.notes,{area:1})}${fld(P+'tags','Tags (comma separated)',e.tags)}
+    ${fld(P+'name','Name',e.name)}${kid()?'':fld(P+'aliases','Also called (comma separated)',e.aliases)}${fld(P+'notes',kid()?'What is it like?':'Description, rules, history',e.notes,{area:1})}${fld(P+'tags','Tags (comma separated)',e.tags)}
     <label>${kid()?'Draw it!':'Maps & sketches'}</label>${sketchStrip('codex',e.id)}</div>`}).join('');
   return `<h2>📖 ${kid()?'World Book':'World codex'}</h2><p class="hint">${kid()?'Everything about your story world: places, creatures, magic and more. Write the name in your story and it pops up as a reminder!':'Your story bible: locations, factions, lore, objects and rules. Names mentioned in a beat appear as a flyout while you draft.'}</p>
    <div class="row noprint">${CODEX.map(c=>`<button class="small" data-act="addcodex" data-v="${c[0]}">+ ${c[1]} ${c[2]}</button>`).join('')}</div>
@@ -1228,6 +1336,7 @@ function bookHtml(){
 function extras(opt){
   let m='';
   if(S.codex.length)m+=`\n## World codex\n${S.codex.map(e=>`- **${e.name||'Unnamed'}** (${cx(e.type)[2]}): ${String(e.notes).replace(/\n/g,' ')}${e.tags?' ['+e.tags+']':''}`).join('\n')}\n`;
+  if(S.lines.some(l=>S.beats.some(b=>(b.cells[l.id]||'').trim())))m+=`\n## Plotlines\n${S.lines.map(l=>`### ${l.name}\n${S.beats.map(b=>(b.cells[l.id]||'').trim()?`- ${beatLabel(b)}: ${b.cells[l.id].trim()}`:'').filter(Boolean).join('\n')}`).join('\n\n')}\n`;
   if(S.rels.length)m+=`\n## Relationships\n${S.rels.map(r=>{const a=S.cast.find(c=>c.id===r.a),b=S.cast.find(c=>c.id===r.b);return a&&b?`- ${a.name} ↔ ${b.name}: ${(RELTYPES.find(x=>x[0]===r.type)||RELTYPES[1])[1]}${r.note?' ('+r.note+')':''}`:''}).filter(Boolean).join('\n')}\n`;
   if(S.sketches.length)m+=`\n## Sketches\n${S.sketches.map(x=>`- ${x.title} (${SK_KINDS[x.kind]||'Sketch'}, ${linkName(x).replace(/^\S+\s/,'')})`).join('\n')}\n\n*(Images are stored inside this file's hidden data block and return when you load it in Story Builder.)*\n`;
   const open=S.ideas.filter(n=>!n.done&&n.text.trim());
@@ -1328,6 +1437,13 @@ document.addEventListener('change',e=>{
   if(e.target.dataset&&e.target.dataset.act==='togInc'){const r=S.reviews.find(x=>x.id===e.target.dataset.v);if(r){r.include=e.target.checked;save()}return}
   if(p&&(/^crumbs\..*\.(plant|payoff)$/.test(p)||p==='spark.scope'||p==='spark.target'||p==='ui.struct'||p==='spark.deadline'||p==='ui.rkind'||p==='ui.rtone'))render();
 });
+document.addEventListener('dragstart',e=>{const d=e.target.closest&&e.target.closest('[data-drag]');if(d){e.dataTransfer.setData('text/plain',d.dataset.drag);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-drop]');if(c){e.preventDefault();c.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('[data-drop]');if(c)c.classList.remove('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-drop]');if(!c)return;e.preventDefault();
+  const src=(e.dataTransfer.getData('text/plain')||'').split('|'),dst=c.dataset.drop.split('|');if(src.length!==2||src[0]===dst[0]&&src[1]===dst[1])return;
+  const sb=beatById(src[0]),db=beatById(dst[0]);if(!sb||!db)return;
+  const a=sb.cells[src[1]]||'',b=db.cells[dst[1]]||'';sb.cells[src[1]]=b;db.cells[dst[1]]=a;save();render()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){S.ui.open[d.dataset.d]=d.open;save()}},true);
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
@@ -1378,7 +1494,7 @@ document.addEventListener('click',e=>{
     case'codexview':S.view='codex';scroll();break;
     case'ideasview':S.view='ideas';scroll();break;
     case'sketchview':S.view='sketchbook';scroll();break;
-    case'addcodex':S.codex.unshift({id:uid(),type:v,name:'',notes:'',tags:''});break;
+    case'addcodex':S.codex.unshift({id:uid(),type:v,name:'',aliases:'',notes:'',tags:''});break;
     case'delcodex':S.codex=S.codex.filter(x=>x.id!==v);break;
     case'fly':S.ui.fly=S.ui.fly===v?'':v;break;
     case'addidea':{const t=$('#newidea');if(t&&t.value.trim())S.ideas.unshift({id:uid(),text:t.value.trim(),c:S.ideas.length%5,done:false});break}
@@ -1413,6 +1529,16 @@ document.addEventListener('click',e=>{
     case'exportMd':download(slug()+'.md',toMarkdown());return;
     case'saveJson':download(slug()+'.json',JSON.stringify(S,null,2));return;
     case'load':$('#file').click();return;
+    case'gridview':S.view='grid';scroll();break;
+    case'gtab':S.ui.gtab=v;break;
+    case'zoom':S.ui.zoom=v;break;
+    case'dotzoom':S.ui.zoom='M';break;
+    case'togL':S.ui.sideL=!S.ui.sideL;break;
+    case'togR':S.ui.sideR=!S.ui.sideR;break;
+    case'addline':S.lines.push({id:uid(),name:'Plotline '+(S.lines.length+1),color:LINE_COLORS[S.lines.length%LINE_COLORS.length]});break;
+    case'delline':{if(S.ui.delLine!==v){S.ui.delLine=v;break}S.ui.delLine='';S.lines=S.lines.filter(l=>l.id!==v);S.beats.forEach(b=>{delete b.cells[v]});break}
+    case'suggestkeys':{const bs=S.beats,bc=bs.filter(b=>b.key==='because'),pick=(b,k)=>{if(b&&!bs.some(x=>x.key5===k))b.key5=k};
+      pick(bs.find(b=>b.key==='one'),KEY5[0]);pick(bc[0],KEY5[1]);if(bc.length>2)pick(bc[Math.floor(bc.length/2)],KEY5[2]);pick(bc.length>1?bc[bc.length-1]:null,KEY5[3]);pick(bs.find(b=>b.key==='until'),KEY5[4]);toast('Key scenes suggested. Adjust them in each Plan tab.');break}
     case'aiwrite':runWrite(v);return;
     case'aiuse':{const b=beatById(S.beatId);if(b&&AIOUT){if(b.draft.trim())b.snaps.unshift({id:uid(),t:Date.now(),text:b.draft});b.snaps=b.snaps.slice(0,8);b.draft=AIOUT.text.trim();LAST=totalWords();AIOUT=null;toast('Draft replaced. The old version is in Snapshots.')}break}
     case'aiappend':{const b=beatById(S.beatId);if(b&&AIOUT){b.draft=(b.draft.trim()?b.draft.trim()+'\n\n':'')+AIOUT.text.trim();LAST=totalWords();AIOUT=null}break}
@@ -1442,7 +1568,7 @@ if(window.claude&&window.claude.use){
 }
 
 /* test hooks */
-window.__sb={get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
+window.__sb={entities,hitCount,gridView,get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
 render();
 })();
 </script>
