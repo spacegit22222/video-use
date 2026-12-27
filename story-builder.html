@@ -235,6 +235,7 @@ body[data-theme="sepia"]{--bg:#f4ecda;--card:#faf4e4;--ink:#43362a;--muted:#8a7a
   <div class="hrow"><h1 id="brand">Story Builder</h1><span class="hint" id="saved"></span>
     <div class="row" style="margin-left:auto">
       <span class="seg" id="modeSeg"><button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button></span>
+      <button class="small ghost" id="resetBtn" data-act="reset" title="Clear this story and start over">↺ Reset</button>
       <details class="menu"><summary>⋯ Menu</summary><div class="mpanel"><button data-act="new">＋ New story</button><button data-act="libview">📚 Library</button><button data-act="saveJson">⬇ Backup .json</button><button data-act="load">⬆ Load backup…</button><button data-act="theme">🌓 Change theme</button><button data-act="help">❓ Help &amp; shortcuts</button></div></details>
     </div>
   </div>
@@ -647,6 +648,7 @@ const EMO={spark:'✨',cast:'🦸',once:'🏡',every:'🔁',one:'⚡',because:'�
 
 function render(){
   document.body.dataset.mode=S.mode;document.body.dataset.theme=S.ui.theme||'light';
+  {const rb=$('#resetBtn');if(rb){rb.textContent=delArm==='reset'?'Really reset?':'↺ Reset';rb.style.display=S.started?'':'none'}}
   $('#brand').textContent=kid()?'📚 Story Quest':'Story Architect';
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
   GAPS=S.started&&!kid()?gaps():[];
@@ -1455,7 +1457,10 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false);
   const v=el.dataset.v,a=el.dataset.act;
   const scroll=()=>window.scrollTo(0,0);
+  if(a!=='reset'&&delArm==='reset')delArm=null;
   switch(a){
+    case'reset':{if(delArm!=='reset'){delArm='reset';toast('Click Reset again to clear this story. Use Menu → Backup first if unsure.');break}
+      delArm=null;const id=S.id,ui=S.ui,mode=S.mode;S=blank(mode);S.id=id;S.started=true;S.view='map';S.ui.theme=ui.theme;S.ui.goal=ui.goal;LAST=0;AIOUT=null;toast('Story reset');break}
     case'mode':S.mode=v;if(v==='kids'&&['beat','gaps','editor','craft'].includes(S.view))S.view='map';break;
     case'begin':S.mode=v;S.started=true;S.view='map';break;
     case'map':S.view='map';scroll();break;
