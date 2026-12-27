@@ -236,11 +236,11 @@ body[data-theme="sepia"]{--bg:#f4ecda;--card:#faf4e4;--ink:#43362a;--muted:#8a7a
     <div class="row" style="margin-left:auto">
       <span class="seg" id="modeSeg"><button data-act="mode" data-v="kids">🧒 Story Quest</button><button data-act="mode" data-v="adult">✒️ Story Architect</button></span>
       <button class="small ghost" id="resetBtn" data-act="reset" title="Clear this story and start over">↺ Reset</button>
-      <details class="menu"><summary>⋯ Menu</summary><div class="mpanel"><button data-act="new">＋ New story</button><button data-act="libview">📚 Library</button><button data-act="saveJson">⬇ Backup .json</button><button data-act="load">⬆ Load backup…</button><button data-act="theme">🌓 Change theme</button><button data-act="help">❓ Help &amp; shortcuts</button></div></details>
+      <details class="menu"><summary>⋯ Menu</summary><div class="mpanel"><button data-act="new">＋ New story</button><button data-act="libview">📚 Library</button><button data-act="saveJson">⬇ Backup .json</button><button data-act="load">⬆ Load backup…</button><button data-act="load">📖 Import EPUB or text…</button><button data-act="theme">🌓 Change theme</button><button data-act="help">❓ Help &amp; shortcuts</button></div></details>
     </div>
   </div>
   <div id="nav"></div>
-  <input type="file" id="file" accept=".json,.md,.markdown" hidden>
+  <input type="file" id="file" accept=".json,.md,.markdown,.epub,.txt" hidden>
   <input type="file" id="img" accept="image/*" hidden>
 </header>
 <main id="app"></main>
@@ -1398,6 +1398,81 @@ async function download(name,text){
   copyBox(name,text,'Copy this and paste it into a file named '+name+'. Backups can be loaded again with Load…');
 }
 const slug=()=>(S.spark.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'story';
+/* ---------- import: EPUB and plain text ---------- */
+async function unzip(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf);let e=u8.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('That is not a valid EPUB (zip) file.');
+  const n=dv.getUint16(e+10,true);let q=dv.getUint32(e+16,true);const files={};
+  for(let i=0;i<n;i++){
+    const meth=dv.getUint16(q+10,true),csz=dv.getUint32(q+20,true),nl=dv.getUint16(q+28,true),xl=dv.getUint16(q+30,true),cl=dv.getUint16(q+32,true),off=dv.getUint32(q+42,true);
+    const name=new TextDecoder().decode(u8.subarray(q+46,q+46+nl));q+=46+nl+xl+cl;
+    const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),start=off+30+lnl+lxl,raw=u8.subarray(start,start+csz);
+    files[name]=async()=>{if(meth===0)return raw;
+      const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(raw);w.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer())};
+  }
+  return files;
+}
+const dec=u=>new TextDecoder().decode(u);
+function chapterText(xhtml){
+  const d=new DOMParser().parseFromString(xhtml,'text/html'),out=[];let title='';
+  d.querySelectorAll('script,style,nav').forEach(x=>x.remove());
+  const walk=el=>{for(const c of el.children){
+    const t=c.tagName.toLowerCase();
+    if(/^h[1-6]$/.test(t)){const x=c.textContent.trim();if(x){if(!title&&/^h[12]$/.test(t))title=x;else out.push('## '+x)}}
+    else if(t==='p'||t==='blockquote'||t==='li'){const x=c.textContent.replace(/\s+/g,' ').trim();if(x)out.push(x)}
+    else if(t==='hr')out.push('* * *');
+    else walk(c)}};
+  walk(d.body);
+  return {title,text:out.join('\n\n')};
+}
+async function epubToStory(buf,fname){
+  const F=await unzip(buf),get=async p=>{const f=F[p];if(!f)throw new Error('Missing '+p+' in EPUB');return dec(await f())};
+  const cont=new DOMParser().parseFromString(await get('META-INF/container.xml'),'text/xml');
+  const opfPath=cont.querySelector('rootfile').getAttribute('full-path'),base=opfPath.includes('/')?opfPath.replace(/[^/]*$/,''):'';
+  const opf=new DOMParser().parseFromString(await get(opfPath),'text/xml');
+  const meta=n=>{const x=opf.getElementsByTagNameNS('*',n)[0];return x?x.textContent.trim():''};
+  const man={};opf.querySelectorAll('manifest > item').forEach(i=>man[i.getAttribute('id')]=i);
+  const chapters=[];
+  for(const ref of opf.querySelectorAll('spine > itemref')){
+    const it=man[ref.getAttribute('idref')];if(!it)continue;
+    const href=decodeURIComponent(it.getAttribute('href')),props=it.getAttribute('properties')||'';
+    if(!/html/.test(it.getAttribute('media-type')||'')||/\bnav\b/.test(props))continue;
+    const ch=chapterText(await get(base+href));
+    if(words(ch.text)<5||/^(contents|table of contents|toc)$/i.test(ch.title))continue;
+    chapters.push({title:ch.title||href.replace(/\.\w+$/,''),text:ch.text});
+  }
+  if(!chapters.length)throw new Error('No readable chapters found in that EPUB.');
+  return buildImported(meta('title')||fname.replace(/\.[^.]+$/,''),meta('creator'),meta('description'),chapters);
+}
+function textToStory(t,title){
+  const re=/^(#{1,2}\s+.+|(?:chapter|part)\s+[\w ]+[:.\-–—]?.*)$/gim,idx=[];let m;
+  while((m=re.exec(t)))idx.push([m.index,m[0].replace(/^#+\s*/,'').trim()]);
+  const ch=[];
+  if(idx.length>1)idx.forEach((x,i)=>ch.push({title:x[1],text:t.slice(x[0]+x[1].length+(t[x[0]]==='#'?1:0),idx[i+1]?idx[i+1][0]:undefined).replace(/^[#\s]*/,'').trim()}));
+  else ch.push({title:'Draft',text:t.trim()});
+  return buildImported(title,'','',ch.filter(c=>words(c.text)>0));
+}
+function buildImported(title,author,desc,chapters){
+  const o=blank('adult'),total=chapters.reduce((n,c)=>n+words(c.text),0);
+  const last=chapters[chapters.length-1],epi=chapters.length>3&&/afterword|epilogue|author|postscript/i.test(last.title);
+  const n=chapters.length,keys=chapters.map((c,i)=>{
+    if(i===0)return 'once';if(epi&&i===n-1)return 'ever';
+    const lastMain=epi?n-2:n-1;if(i===lastMain&&n>=4)return 'until';
+    if(i===1&&n>=4)return 'every';if(i===2&&n>=5)return 'one';return 'because'});
+  o.beats=chapters.map((c,i)=>({id:uid(),key:keys[i],note:c.title,draft:c.text}));
+  o.spark.title=title;o.spark.premise=desc||'';o.spark.scope=total<1000?'Flash fiction':total<7500?'Short story':total<17500?'Novelette':total<40000?'Novella':'Novel';
+  o.spark.target=String(Math.max(100,Math.round(total/100)*100));
+  o.cast[0].name='';
+  if(author)o.spark.logline='';
+  o.beatId=o.beats[0].id;o.imported={author,chapters:n,words:total};
+  return ensure(o);
+}
+function adoptImported(o){
+  writeStory();S=o;S.started=true;S.view='map';LAST=totalWords();writeStory();render();
+  toast(`Imported “${S.spark.title}”: ${S.beats.length} chapters, ${fmt(totalWords())} words. Your previous story is saved in the Library.`);
+}
 function importText(txt,name){
   try{
     let obj;
@@ -1447,9 +1522,12 @@ document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest(
   const sb=beatById(src[0]),db=beatById(dst[0]);if(!sb||!db)return;
   const a=sb.cells[src[1]]||'',b=db.cells[dst[1]]||'';sb.cells[src[1]]=b;db.cells[dst[1]]=a;save();render()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){S.ui.open[d.dataset.d]=d.open;save()}},true);
-$('#file').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();r.onload=()=>importText(r.result,f.name);r.readAsText(f);e.target.value='';
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(/\.epub$/i.test(f.name)){const o=await epubToStory(await f.arrayBuffer(),f.name);adoptImported(o)}
+    else{const t=await f.text();if(/\.txt$/i.test(f.name)&&!/^\s*[{]/.test(t))adoptImported(textToStory(t,f.name.replace(/\.[^.]+$/,'')));else importText(t,f.name)}
+  }catch(err){toast(err.message||'Could not import that file')}
 });
 document.addEventListener('click',e=>{
   if(!e.target.closest('details.menu'))document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false);
@@ -1573,7 +1651,7 @@ if(window.claude&&window.claude.use){
 }
 
 /* test hooks */
-window.__sb={entities,hitCount,gridView,get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
+window.__sb={epubToStory,adoptImported,entities,hitCount,gridView,get state(){return S},toMarkdown,crumbState,gaps,craft,analyze,pace,editorPrompt,mdLite,set AI(f){AI=f}};
 render();
 })();
 </script>
